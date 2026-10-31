@@ -96,6 +96,45 @@ TABLES = [
     "_archive_community_comments",
     "_archive_community_likes",
     "_archive_matches",
+    # Added 2026-10-31 (channel request 11): 29 live tables that were never backed up.
+    # Courses + access
+    "courses",
+    "course_access",
+    # Learning signals
+    "lesson_completion_events",
+    "portal_visits",
+    "master_sales_events",
+    # AI assistant
+    "ai_chat_messages",
+    # Study buddy ("ללמוד עם חבר")
+    "study_buddy_prefs",
+    "study_buddy_requests",
+    "study_buddy_settings",
+    "study_buddy_notifications",
+    "buddy_event_log",
+    "buddy_request_archive",
+    # Practice with Ram ("תרגול עם רם")
+    "sim_scenarios",
+    "sim_sessions",
+    "sim_turns",
+    # Messaging + retention
+    "welcome_queue",
+    "retention_messages",
+    "retention_optouts",
+    # Automations
+    "automation_rules",
+    "automation_runs",
+    # Marketing / attribution
+    "capi_event_queue",
+    "lead_attribution",
+    "lead_intake",
+    "meta_campaign_spend_daily",
+    "meta_campaign_to_utm",
+    # Demos + misc
+    "demo_sessions",
+    "demo_handoffs",
+    "brain_notes",
+    "product_settings",
 ]
 
 STORAGE_BUCKETS = [
@@ -196,52 +235,94 @@ def backup_table(table_name, backup_dir):
     return len(all_rows)
 
 
-def backup_storage_bucket(bucket_name, backup_dir):
-    """List and download all files from a storage bucket."""
-    print(f"  📦 bucket:{bucket_name}...", end=" ", flush=True)
+def list_live_buckets():
+    """Return the ids of every storage bucket that exists right now (service role).
 
-    url = f"{SUPABASE_URL}/storage/v1/object/list/{bucket_name}"
-    req = urllib.request.Request(
-        url,
-        data=json.dumps({"prefix": "", "limit": 1000}).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {SERVICE_KEY}",
-            "apikey": SERVICE_KEY,
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-
+    Added 2026-10-31: the static STORAGE_BUCKETS list had drifted — 'booklets' and
+    'game-data' existed live and were never backed up. Returns None on failure so the
+    caller falls back to the static list instead of silently backing up nothing.
+    """
+    req = urllib.request.Request(f"{SUPABASE_URL}/storage/v1/bucket", headers={
+        "Authorization": f"Bearer {SERVICE_KEY}",
+        "apikey": SERVICE_KEY,
+    })
     try:
-        resp = urllib.request.urlopen(req)
-        files = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        print(f"FAILED ({e.code})")
-        return 0
+        data = json.loads(urllib.request.urlopen(req, timeout=30).read().decode("utf-8"))
+        return sorted(b["id"] for b in data if b.get("id"))
+    except Exception as e:
+        print(f"  ⚠ bucket discovery failed: {e}")
+        return None
+
+
+def _storage_list(bucket_name, prefix):
+    """List one 'folder' level of a bucket, paging past the 1000-item limit."""
+    items = []
+    offset = 0
+    while True:
+        req = urllib.request.Request(
+            f"{SUPABASE_URL}/storage/v1/object/list/{bucket_name}",
+            data=json.dumps({"prefix": prefix, "limit": 1000, "offset": offset}).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {SERVICE_KEY}",
+                "apikey": SERVICE_KEY,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        page = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+        items.extend(page)
+        if len(page) < 1000:
+            return items
+        offset += 1000
+
+
+def backup_storage_bucket(bucket_name, backup_dir):
+    """Download every file in a bucket, including files inside sub-folders.
+
+    Returns the file count, or -1 if the bucket could not be listed or a file failed.
+    (Before 2026-10-31 only the top level was read: an entry with id=None is a
+    folder and was skipped, so 9 of 15 files in 'workbooks' were never backed up.)
+    """
+    print(f"  📦 bucket:{bucket_name}...", end=" ", flush=True)
 
     bucket_dir = backup_dir / f"storage_{bucket_name}"
     bucket_dir.mkdir(exist_ok=True)
 
     count = 0
-    for file_info in files:
-        name = file_info.get("name", "")
-        if not name or file_info.get("id") is None:
-            continue
+    failed = 0
+    pending = [""]
+    try:
+        while pending:
+            prefix = pending.pop()
+            for item in _storage_list(bucket_name, prefix):
+                name = item.get("name", "")
+                if not name:
+                    continue
+                full = f"{prefix}/{name}" if prefix else name
+                if item.get("id") is None:  # a folder: descend into it
+                    pending.append(full)
+                    continue
+                dl_req = urllib.request.Request(
+                    f"{SUPABASE_URL}/storage/v1/object/{bucket_name}/{urllib.parse.quote(full)}",
+                    headers={"Authorization": f"Bearer {SERVICE_KEY}", "apikey": SERVICE_KEY},
+                )
+                try:
+                    data = urllib.request.urlopen(dl_req, timeout=120).read()
+                    file_path = bucket_dir / full
+                    file_path.parent.mkdir(parents=True, exist_ok=True)
+                    with open(file_path, "wb") as f:
+                        f.write(data)
+                    count += 1
+                except urllib.error.HTTPError:
+                    failed += 1
+                    print(f"\n    ⚠ Failed: {full}", end="")
+    except urllib.error.HTTPError as e:
+        print(f"FAILED ({e.code})")
+        return -1
 
-        dl_url = f"{SUPABASE_URL}/storage/v1/object/{bucket_name}/{name}"
-        dl_req = urllib.request.Request(dl_url, headers={
-            "Authorization": f"Bearer {SERVICE_KEY}",
-            "apikey": SERVICE_KEY,
-        })
-        try:
-            dl_resp = urllib.request.urlopen(dl_req)
-            file_path = bucket_dir / name
-            with open(file_path, "wb") as f:
-                f.write(dl_resp.read())
-            count += 1
-        except urllib.error.HTTPError:
-            print(f"\n    ⚠ Failed: {name}", end="")
-
+    if failed:
+        print(f" {count} files, {failed} FAILED")
+        return -1
     print(f"{count} files")
     return count
 
@@ -482,18 +563,33 @@ def main():
             failed_tables.append(table)
 
     # 3. Storage buckets
-    print(f"\n[3/5] Storage Buckets ({len(STORAGE_BUCKETS)})")
-    for bucket in STORAGE_BUCKETS:
-        total_files += backup_storage_bucket(bucket, backup_dir)
+    live_buckets = list_live_buckets()
+    buckets = sorted(set(STORAGE_BUCKETS) | set(live_buckets or []))
+    print(f"\n[3/5] Storage Buckets ({len(buckets)})")
+    bucket_details = {}
+    for bucket in buckets:
+        try:
+            n = backup_storage_bucket(bucket, backup_dir)
+        except Exception as e:
+            print(f"  ⚠ bucket {bucket} crashed: {e}")
+            n = -1
+        bucket_details[bucket] = n
+        if n >= 0:
+            total_files += n
+        else:
+            failed_tables.append(f"storage:{bucket}")
+    if live_buckets is None:
+        failed_tables.append("storage:discovery")
 
     # 4. Write summary
     summary = {
         "timestamp": timestamp,
         "tables": TABLES,
-        "buckets": STORAGE_BUCKETS,
+        "buckets": buckets,
         "total_rows": total_rows,
         "total_files": total_files,
         "table_details": table_details,
+        "bucket_details": bucket_details,
     }
     with open(backup_dir / "_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)

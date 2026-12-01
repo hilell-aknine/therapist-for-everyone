@@ -57,11 +57,11 @@ type Kind = 'welcome' | 'not_started' | 'inactive'
 const KINDS: Kind[] = ['welcome', 'not_started', 'inactive']
 
 // Copy: content-private/email-bank/index.html (T: n1 / s1 / w1, plus why / chal).
-// Verbatim, except one fix in CHAL.mot: the bank's "ותראה{g:|י}" renders "ותראהי"
+// Verbatim, except one fix in CHAL.mot: the bank's "{g:ותראה|ותראי}" renders "ותראהי"
 // for women. Change copy THERE first, after Ram approves, then copy here.
 const WHY: Record<string, string> = {
   p: "כתבת בשאלון שבאת בשביל עצמך.\nאת מה שלומדים כאן אפשר לבדוק על עצמך כבר באותו ערב: על שיחה שלא הלכה טוב, על פחד שחוזר, על הרגל שנמאס ממנו.",
-  b: "כתבת שאת{g:ה|} רוצה לשלב NLP בעבודה.\nתנסה{g:|י} כל שיעור על שיחה אמיתית מהשבוע: לקוח שהתלבט, עובד שלא הבין, ספק שהתעקש.",
+  b: "כתבת שאת{g:ה|} רוצה לשלב NLP בעבודה.\n{g:תנסה|תנסי} כל שיעור על שיחה אמיתית מהשבוע: לקוח שהתלבט, עובד שלא הבין, ספק שהתעקש.",
   c: "כתבת שאת{g:ה|} חושב{g:|ת} על עבודה טיפולית.\nבפרקטישנר לומדים את הטכניקות שכל מטפל NLP עובד איתן ובסימולטור אפשר לנסות אותן מול מטופל וירטואלי.",
 }
 const CHAL: Record<string, string> = {

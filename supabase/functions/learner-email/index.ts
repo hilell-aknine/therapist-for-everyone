@@ -1,21 +1,28 @@
 // ============================================================================
-// Edge Function: learner-email
+// Edge Function: learner-email  (v2, 2026-12-01)
 // Drains public.learner_emails. Called by pg_cron every 10 minutes.
-// Two service emails only: 'welcome' and 'inactive'. See migration
-// 20261102120000_learner_emails.sql for who gets what and why.
+// Three SERVICE emails in Ram's voice:
+//   'welcome'     (n1) — after signup
+//   'not_started' (s1) — 7+ days, never finished a lesson
+//   'inactive'    (w1) — finished 1+ lessons, then 15-45 days quiet
+// Who gets what: migrations 20261102120000_learner_emails.sql + 20261201120000_learner_emails_v2.sql.
 //
-// Sends from the PROJECT mailbox (terapyistforeveryone@gmail.com) through its own
-// Apps Script (gmail-api-portal, gmail.send scope only), never from Hillel's personal
-// Gmail. Uses its own secrets (LEARNER_GMAIL_API_*) so the older functions that still
-// read GMAIL_API_URL are not affected by this one.
+// Delivery: Resend first, from the verified domain (no-reply@therapist-home.com),
+// replies to the project mailbox. Fallback: the project Gmail Apps Script
+// (LEARNER_GMAIL_API_*), never Hillel's personal Gmail.
 //
 // Guards, in order:
 //   1. caller must hold a service_role token (verify_jwt ON + role claim)
 //   2. learner_email_settings.enabled kill switch (off at ship)
 //   3. 09:00-20:00 Asia/Jerusalem
-//   4. daily cap (inside learner_emails_batch)
-//   5. excluded / opted-out / came back before we sent → row 'skipped'
-//   6. paced sends, small batch (Apps Script ≈10/min)
+//   4. daily cap + one email per person per day (inside learner_emails_batch)
+//   5. excluded / opted-out / no longer relevant → row 'skipped'
+//   6. paced sends, small batch
+//
+// Test mode (touches no queue rows): POST {"test_email": "...", "test_kind":
+// "welcome"|"not_started"|"inactive", "test_gender": "גבר"|"אישה", "test_name",
+// "test_why": "התפתחות אישית"|"שילוב בעסק"|"קליניקה" (or p/b/c),
+// "test_challenge": "מוטיבציה"|"ניהול זמן" (or mot/time), "test_study", "test_done"}
 // ============================================================================
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
@@ -23,17 +30,62 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
+const RESEND_FROM = Deno.env.get('LEARNER_EMAIL_FROM') || 'רם מבית המטפלים <no-reply@therapist-home.com>'
+const REPLY_TO = Deno.env.get('EMAIL_REPLY_TO') || 'terapyistforeveryone@gmail.com'
 const MAILER_URL = Deno.env.get('LEARNER_GMAIL_API_URL') || ''
 const MAILER_TOKEN = Deno.env.get('LEARNER_GMAIL_API_TOKEN') || ''
 const UNSUB_SECRET = Deno.env.get('EMAIL_UNSUB_SECRET') || ''
 
 const SITE = 'https://www.therapist-home.com'
+const LOGO = `${SITE}/assets/logo.png`
 const CONTINUE_LINK = `${SITE}/pages/course-library-v2.html#continue`
+// #m1l1 = module 1, lesson 1 (handleHash in course-library-v2.html). Survives the
+// login redirect (returnUrl keeps the full href).
+const FIRST_LESSON_LINK = `${SITE}/pages/course-library-v2.html#m1l1`
+// First lesson "איך NLP יכול לשנות את חייך?" is 20:20 (PRACTITIONER_MODULES). Used
+// only by 'welcome' ("השיעור הראשון לוקח {min} דקות"). The NEXT lesson's title and
+// length are not stored server-side, so {next} / {min} lines are dropped elsewhere.
+const FIRST_LESSON_MIN = '20'
 const BATCH_SIZE = 8
-const SEND_DELAY_MS = 6500
-// Low on purpose: Apps Script can send and still return an error, so every retry
+const SEND_DELAY_MS = 1500
+// Low on purpose: a provider can send and still return an error, so every retry
 // risks a duplicate in a learner's inbox (seen with the monthly email, Aug 2026).
 const MAX_ATTEMPTS = 2
+
+type Kind = 'welcome' | 'not_started' | 'inactive'
+const KINDS: Kind[] = ['welcome', 'not_started', 'inactive']
+
+// Copy: content-private/email-bank/index.html (T: n1 / s1 / w1, plus why / chal).
+// Verbatim, except one fix in CHAL.mot: the bank's "ותראה{g:|י}" renders "ותראהי"
+// for women. Change copy THERE first, after Ram approves, then copy here.
+const WHY: Record<string, string> = {
+  p: "כתבת בשאלון שבאת בשביל עצמך.\nאת מה שלומדים כאן אפשר לבדוק על עצמך כבר באותו ערב: על שיחה שלא הלכה טוב, על פחד שחוזר, על הרגל שנמאס ממנו.",
+  b: "כתבת שאת{g:ה|} רוצה לשלב NLP בעבודה.\nתנסה{g:|י} כל שיעור על שיחה אמיתית מהשבוע: לקוח שהתלבט, עובד שלא הבין, ספק שהתעקש.",
+  c: "כתבת שאת{g:ה|} חושב{g:|ת} על עבודה טיפולית.\nבפרקטישנר לומדים את הטכניקות שכל מטפל NLP עובד איתן ובסימולטור אפשר לנסות אותן מול מטופל וירטואלי.",
+}
+const CHAL: Record<string, string> = {
+  mot: "כתבת לי שהאתגר הכי גדול שלך הוא מוטיבציה.\nאז לא נבנה תוכנית.\nשיעור אחד השבוע ות{g:ראה|ראי} מה הוא עושה לך.",
+  time: "כתבת לי שהאתגר הכי גדול שלך הוא זמן.\nהשיעור הבא לוקח {min} דקות.\nזה פחות מנסיעה הביתה מהעבודה.",
+}
+interface Tpl { subj: string; body: string; cta: string }
+const TPL: Record<Kind, Tpl> = {
+  welcome: {
+    subj: "קמתי באמצע השיעור ואמרתי למרצה: זה נראה לי שקר",
+    cta: "לפתוח את השיעור הראשון",
+    body: "היי {name}, כאן רם.\nבקורס ה-NLP הראשון שלי ישבתי בשורה האחרונה והסתכלתי על הכל בחשדנות.\nבשיעור השני המרצה התחילה לעבור על \"הנחות היסוד\", הרשימה שכל השיטה נשענת עליה.\nבאחת מהן קמתי באמצע השיעור מול כל הכיתה ואמרתי לה שזה נראה לי שקר.\nהיא לא התווכחה איתי.\nהיא רק שאלה אם אני בטוח שמה שאני מאמין בו הוא האמת.\nואז אמרה: \"תאמין לשקר שעושה לך טוב\".\nהתיישבתי כמו התלמיד שהמורה השתיקה, כולם מסתכלים עליי.\nשתקתי עד סוף השיעור.\nהגעתי לקורס ההוא עם הרבה מטענים מהילדות, מהתיכון ומהצבא.\nהמשפט הזה פירק לי ערמות של דברים שהייתי בטוח בהם.\nאז אם גם את{g:ה|} מגיע{g:|ה} לכאן עם ספק, מבחינתי זה מצוין.\nאני אומר לתלמידים שלי כבר מההתחלה: אל תאמינו למילה שאני אומר, תנסו אותי.\n[[why]]\nמהיום פתוחים לך כל 51 שיעורי הפרקטישנר, בחינם.\nבכל שיעור יש עוזר AI שאפשר לשאול אותו על כל מה שלא הסתדר לך.\nהשיעור הראשון לוקח {min} דקות.\nתפתח{g:|י} אותו ותבדוק{g:|י} אותי.\nרם",
+  },
+  not_started: {
+    subj: "עשרות צירי זמן לא עשו לי מה שעשתה פעם ראשונה אחת",
+    cta: "לפתוח את השיעור הראשון",
+    body: "היי {name}, כאן רם.\nאני מלמד NLP, אז יש לי תירוץ מצוין לחפור באמונות של עצמי.\nעשיתי על עצמי עשרות צירי זמן, אולי יותר.\nובכל זאת, כשאני שואל מה באמת הזיז אותי בשנים האחרונות, זו לא הייתה טכניקה.\nזו תמיד הייתה הפעם הראשונה.\nהסרטון הראשון, הסטורי הראשון, ההרצאה הראשונה, הפגישה הראשונה עם לקוח.\nלאף אחת מהן לא הגעתי מוכן.\nהיה לי קצת ידע וקצת אמונה שאני טוב בזה.\nורגע לפני, כל פעם, פחד.\nיש משפט שאני אומר בכיתה: מי שמחפש אמונות מגבילות, מוצא.\nאפשר לחפור בהן בלי סוף.\nמה שבאמת שובר אותן זו הפעולה.\nנרשמת לפני שבוע ועוד לא פתחת שיעור.\n[[why]]\nהפעם הראשונה שלך כאן היא סרטון של 20 דקות.\nאני שואל בו שאלה אחת שכדאי להכיר מוקדם: האמונה הזאת מקדמת אותי או עוצרת אותי?\nרם",
+  },
+  inactive: {
+    subj: "עצרת אחרי שיעור {done}? יש לי ציור בשבילך",
+    cta: "להמשיך מאיפה שעצרתי",
+    body: "היי {name},\nליוויתי פעם בעל עסק בתחום הכושר.\nבמשך כמה חודשים הגרף שלו רק טיפס.\nכשסיימנו את הליווי, ההכנסות שלו ירדו.\nהוא התחיל לאכול את עצמו: אולי זה לא בשבילי, אולי כדאי לסגור.\nאמרתי לו: אחי, תסתכל איפה היית כשהתחלנו.\nהוא ראה רק את קטע הירידה.\nמלמעלה, הקו עדיין עלה.\nתוך זמן קצר הוא טיפס שוב.\nבמודול השני אני מצייר את הגרף הזה ומלמד את זה כטכניקה, העמדה השלישית: לצאת רגע מעצמך ולהסתכל מלמעלה.\nאז בוא{g:|י} נעשה את זה עליך.\nעברו שבועיים מאז שנכנסת.\nמבפנים זה נראה כמו \"נתקעתי\".\nמלמעלה רואים {done} שיעורים שכבר מאחוריך, שמורים בדיוק איפה שעצרת.\n[[chal]]\nהשיעור הבא שלך: \"{next}\".\nהכפתור מחזיר אותך אליו.\nרם",
+  },
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -54,10 +106,88 @@ function firstName(full: string): string {
   return /[@\d_]/.test(f) ? '' : f
 }
 
-// Gendered copy. Unknown gender → the slash form, never a guess.
-type G = 'm' | 'f' | 'x'
-const genderOf = (g: string): G => (g === 'גבר' ? 'm' : g === 'אישה' ? 'f' : 'x')
-const pick = (g: G, m: string, f: string, x: string) => (g === 'm' ? m : g === 'f' ? f : x)
+// The copy has only male / female forms. Male only when the questionnaire says
+// 'גבר'; everyone else (female or unknown) gets the female form.
+const isMale = (g: string) => g === 'גבר' || g === 'm' || g === 'male'
+
+function whyKey(v: string): string {
+  if (v === 'שילוב בעסק' || v === 'b') return 'b'
+  if (v === 'קליניקה' || v === 'c') return 'c'
+  return 'p' // התפתחות אישית + unknown
+}
+function chalKey(v: string): string {
+  if (v === 'מוטיבציה' || v === 'mot') return 'mot'
+  if (v === 'ניהול זמן' || v === 'time') return 'time'
+  return '' // anything else → block dropped
+}
+
+interface Ctx {
+  name: string; male: boolean; why: string; chal: string
+  done: number; study: string; next?: string; min?: string
+}
+interface Mail { kind: Kind; subject: string; lines: string[]; cta: string; link: string }
+
+// Fill tokens in one line. Returns null when the line needs a value we do not have
+// ({next}, {min}, {study}) — the caller drops it instead of guessing.
+function fillLine(line: string, c: Ctx): string | null {
+  line = line.replace(/\{g:([^|}]*)\|([^}]*)\}/g, (_, m, f) => (c.male ? m : f))
+  line = line.replace(/היי \{name\}/g, c.name ? `היי ${c.name}` : 'היי')
+  // "1 שיעורים ... שמורים" is broken Hebrew: singular when exactly one lesson is done.
+  if (c.done === 1) {
+    line = line.replace(/\{done\} שיעורים שכבר מאחוריך, שמורים/g, 'שיעור אחד שכבר מאחוריך, שמור')
+      .replace(/\{done\} שיעורים/g, 'שיעור אחד')
+  }
+  const vals: Record<string, string | undefined> = {
+    name: c.name, done: String(c.done), study: c.study || undefined, next: c.next, min: c.min,
+  }
+  let missing = false
+  const out = line.replace(/\{(\w+)\}/g, (_, k) => {
+    const v = vals[k]
+    if (v === undefined || v === '') { missing = true; return '' }
+    return v
+  })
+  return missing ? null : out
+}
+
+// A line that only makes sense right after the line before it. When that line is
+// dropped, this one goes too.
+const DEPENDENT = new Set(['הכפתור מחזיר אותך אליו.', 'זה פחות מנסיעה הביתה מהעבודה.'])
+
+function fillBlock(text: string, c: Ctx): string[] | null {
+  const out: string[] = []
+  let prevDropped = false
+  for (const raw of text.split('\n')) {
+    if (prevDropped && DEPENDENT.has(raw.trim())) { continue }
+    const l = fillLine(raw, c)
+    prevDropped = l === null
+    if (l !== null && l.trim() !== '') out.push(l)
+  }
+  return out
+}
+
+function buildMail(kind: Kind, c: Ctx): Mail {
+  const t = TPL[kind]
+  const lines: string[] = []
+  let prevDropped = false
+  for (const raw of t.body.split('\n')) {
+    if (raw.trim() === '[[why]]' || raw.trim() === '[[chal]]') {
+      const src = raw.trim() === '[[why]]' ? WHY[c.why] : CHAL[c.chal]
+      if (!src) continue
+      // A motive/challenge paragraph that would lose a line is dropped whole.
+      const full = src.split('\n').length
+      const got = fillBlock(src, c)
+      if (got && got.length === full) lines.push(...got)
+      continue
+    }
+    if (prevDropped && DEPENDENT.has(raw.trim())) continue
+    const l = fillLine(raw, c)
+    prevDropped = l === null
+    if (l !== null && l.trim() !== '') lines.push(l)
+  }
+  const subject = fillLine(t.subj, c) ?? t.subj.replace(/\{\w+\}/g, '').trim()
+  const link = kind === 'inactive' ? CONTINUE_LINK : FIRST_LESSON_LINK
+  return { kind, subject, lines, cta: t.cta, link }
+}
 
 async function unsubLink(userId: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(UNSUB_SECRET),
@@ -67,101 +197,97 @@ async function unsubLink(userId: string): Promise<string> {
   return `${SITE}/pages/unsubscribe.html?u=${userId}&s=${hex}`
 }
 
-interface Mail { subject: string; text: string; cta: string }
-
-function buildMail(kind: string, name: string, g: G, lessonsDone: number): Mail {
-  const hi = name ? `היי ${name},` : 'היי,'
-
-  if (kind === 'welcome') {
-    if (lessonsDone >= 1) {
-      return {
-        subject: pick(g, 'ברוך הבא לבית המטפלים', 'ברוכה הבאה לבית המטפלים', 'ברוכים הבאים לבית המטפלים'),
-        cta: 'להמשיך ללמוד',
-        text: `${hi}
-
-${pick(g, 'ברוך הבא', 'ברוכה הבאה', 'ברוך/ה הבא/ה')} לבית המטפלים.
-כבר התחלת ללמוד, וזה הצעד הכי חשוב.
-
-השיעור הבא שמור לך בפורטל בדיוק מהמקום שעצרת.
-${pick(g, 'כשתרצה להמשיך', 'כשתרצי להמשיך', 'כשרוצים להמשיך')}, זה כאן:
-
-יש שאלה? אפשר פשוט להשיב למייל הזה.`,
-      }
-    }
-    return {
-      subject: pick(g, 'ברוך הבא לבית המטפלים', 'ברוכה הבאה לבית המטפלים', 'ברוכים הבאים לבית המטפלים'),
-      cta: 'לשיעור הראשון',
-      text: `${hi}
-
-${pick(g, 'ברוך הבא', 'ברוכה הבאה', 'ברוך/ה הבא/ה')} לבית המטפלים.
-הקורס החינמי כבר פתוח בשבילך בפורטל.
-
-הכי טוב להתחיל את השיעור הראשון עוד היום.
-ככה הכי קל להפוך את הלמידה להרגל.
-
-יש שאלה? אפשר פשוט להשיב למייל הזה.`,
-    }
-  }
-
-  // inactive
-  const progress = lessonsDone === 1
-    ? `סיימת כבר את השיעור הראשון בקורס.`
-    : `סיימת כבר ${lessonsDone} שיעורים בקורס.`
-  return {
-    subject: name ? `${name}, השיעור הבא שלך מחכה` : 'השיעור הבא שלך מחכה',
-    cta: 'להמשיך מאיפה שעצרתי',
-    text: `${hi}
-
-${progress}
-הפורטל שמר בדיוק את המקום שבו עצרת.
-
-מספיקות עשר דקות כדי לחזור לקצב.
-${pick(g, 'אתה כבר בדרך', 'את כבר בדרך', 'כבר התחלת את הדרך')}, חבל לעצור עכשיו.
-
-יש שאלה או משהו שתקע? אפשר פשוט להשיב למייל הזה.`,
-  }
-}
-
 function esc(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 function buildHtml(mail: Mail, unsub: string, isTest: boolean): string {
-  const head = isTest ? '<p style="background:#fff4d6;padding:8px 12px;border-radius:6px;">[בדיקה] הודעת בדיקה. לא נשלחה לאף לומד.</p>' : ''
-  return `<div dir="rtl" style="text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.7;color:#123;max-width:560px;margin:0 auto;padding:18px;">
-${head}<div style="border-top:3px solid #D4AF37;padding-top:16px;">${esc(mail.text).replace(/\n/g, '<br>')}</div>
-<p style="margin:26px 0;"><a href="${CONTINUE_LINK}" style="background:#003B46;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;display:inline-block;font-weight:bold;">${esc(mail.cta)}</a></p>
+  const P = 'margin:0 0 14px;'
+  const body = mail.lines.map((l) => l.startsWith('>>')
+    ? `<p style="${P}border-right:3px solid #D4AF37;padding:4px 14px 4px 0;color:#2b4650;font-style:italic;">"${esc(l.slice(2).trim())}"</p>`
+    : `<p style="${P}">${esc(l)}</p>`).join('\n')
+  const head = isTest
+    ? '<p style="background:#fff4d6;padding:8px 12px;border-radius:6px;margin:0 0 16px;font-size:14px;">[בדיקה] הודעת בדיקה. לא נשלחה לאף לומד.</p>'
+    : ''
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f6f4ee;">
+<div dir="rtl" style="text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.7;color:#123;max-width:560px;margin:0 auto;padding:22px 18px;background:#ffffff;">
+${head}<div style="text-align:center;margin:0 0 18px;"><img src="${LOGO}" alt="בית המטפלים" width="120" style="width:120px;max-width:40%;height:auto;border:0;"></div>
+<div style="border-top:3px solid #D4AF37;padding-top:18px;">
+${body}
+</div>
+<p style="margin:26px 0;"><a href="${mail.link}" style="background:#003B46;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;display:inline-block;font-weight:bold;">${esc(mail.cta)}</a></p>
 <p style="font-size:12px;color:#667;margin-top:28px;line-height:1.6;">בית המטפלים · פורטל הלמידה<br>
 קיבלת את המייל כי נרשמת לפורטל. <a href="${unsub}" style="color:#667;">להפסקת המיילים האלה</a></p>
-</div>`
+</div></body></html>`
 }
 
 function buildText(mail: Mail, unsub: string, isTest: boolean): string {
   return (isTest ? '[בדיקה] הודעת בדיקה. לא נשלחה לאף לומד.\n\n' : '') +
-    `${mail.text}\n\n${mail.cta}: ${CONTINUE_LINK}\n\n` +
+    mail.lines.map((l) => (l.startsWith('>>') ? `"${l.slice(2).trim()}"` : l)).join('\n') +
+    `\n\n${mail.cta}: ${mail.link}\n\n` +
     `להפסקת המיילים האלה: ${unsub}`
 }
 
+type SendResult = { ok: boolean; provider?: string; id?: string; error?: string }
+
+async function sendViaResend(to: string, subject: string, text: string, html: string, unsub: string):
+    Promise<SendResult & { ambiguous?: boolean }> {
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: RESEND_FROM, to: [to], reply_to: REPLY_TO, subject, text, html,
+        headers: { 'List-Unsubscribe': `<${unsub}>` },
+      }),
+      signal: AbortSignal.timeout(20000),
+    })
+    const raw = await res.text()
+    if (res.ok) {
+      let id = ''
+      try { id = String(JSON.parse(raw).id || '') } catch (_) { /* ignore */ }
+      return { ok: true, provider: 'resend', id }
+    }
+    console.error('Resend send failed:', res.status, raw.slice(0, 300))
+    return { ok: false, error: `resend_${res.status}:${raw.slice(0, 120)}` }
+  } catch (e) {
+    // A timeout may still have sent. Do not fall back, or the learner gets two.
+    const timeout = e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')
+    return { ok: false, error: timeout ? 'resend_timeout' : 'resend_unreachable', ambiguous: timeout }
+  }
+}
+
 // POST form-encoded: no URL-length ceiling (GET broke the monthly email at ~7.4K chars).
-async function sendEmail(to: string, subject: string, text: string, html: string):
-    Promise<{ ok: boolean; error?: string }> {
-  if (!MAILER_URL || !MAILER_TOKEN) return { ok: false, error: 'mailer_not_configured' }
+async function sendViaGmail(to: string, subject: string, text: string, html: string): Promise<SendResult> {
+  if (!MAILER_URL || !MAILER_TOKEN) return { ok: false, error: 'gmail_not_configured' }
   try {
     const res = await fetch(MAILER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: MAILER_TOKEN, action: 'send', to, subject, body: text, html, name: 'בית המטפלים' }),
+      body: new URLSearchParams({ token: MAILER_TOKEN, action: 'send', to, subject, body: text, html, name: 'רם מבית המטפלים' }),
       redirect: 'follow',
       signal: AbortSignal.timeout(25000),
     })
     const raw = await res.text()
     let r: { success?: boolean; error?: string } = {}
     try { r = JSON.parse(raw) } catch { /* non-JSON = Apps Script error page */ }
-    if (res.ok && r.success === true) return { ok: true }
+    if (res.ok && r.success === true) return { ok: true, provider: 'gmail_portal' }
     return { ok: false, error: (r.error || `http_${res.status}:${raw.slice(0, 100)}`) }
   } catch (_) {
-    return { ok: false, error: 'mailer_unreachable' }
+    return { ok: false, error: 'gmail_unreachable' }
   }
+}
+
+async function sendEmail(to: string, subject: string, text: string, html: string, unsub: string): Promise<SendResult> {
+  let resendErr = 'resend_not_configured'
+  if (RESEND_API_KEY) {
+    const r = await sendViaResend(to, subject, text, html, unsub)
+    if (r.ok || r.ambiguous) return r
+    resendErr = r.error || 'resend_failed'
+  }
+  const g = await sendViaGmail(to, subject, text, html)
+  return g.ok ? g : { ok: false, error: `${resendErr} | ${g.error}` }
 }
 
 const json = (o: unknown, status = 200) =>
@@ -189,12 +315,23 @@ serve(async (req) => {
   if (body.test_email) {
     const to = validEmail(String(body.test_email))
     if (!to) return json({ error: 'invalid email' }, 400)
-    const kind = body.test_kind === 'inactive' ? 'inactive' : 'welcome'
-    const g = genderOf(String(body.test_gender || ''))
-    const mail = buildMail(kind, String(body.test_name || 'הילל'), g, Number(body.test_lessons ?? (kind === 'inactive' ? 3 : 0)))
+    const kind: Kind = KINDS.includes(body.test_kind as Kind) ? body.test_kind as Kind : 'welcome'
+    const done = Number(body.test_done ?? body.test_lessons ?? (kind === 'inactive' ? 3 : 0))
+    const mail = buildMail(kind, {
+      name: body.test_name === undefined ? 'הילל' : String(body.test_name),
+      male: isMale(String(body.test_gender || '')),
+      why: whyKey(String(body.test_why || '')),
+      chal: chalKey(String(body.test_challenge || '')),
+      study: String(body.test_study || ''),
+      done,
+      min: kind === 'welcome' ? FIRST_LESSON_MIN : undefined,
+    })
     const unsub = await unsubLink(String(body.test_user_id || '00000000-0000-0000-0000-000000000000'))
-    const r = await sendEmail(to, '[בדיקה] ' + mail.subject, buildText(mail, unsub, true), buildHtml(mail, unsub, true))
-    return json({ test: true, kind, to, ...r })
+    if (body.preview === true) {
+      return json({ test: true, preview: true, kind, subject: mail.subject, text: buildText(mail, unsub, true) })
+    }
+    const r = await sendEmail(to, '[בדיקה] ' + mail.subject, buildText(mail, unsub, true), buildHtml(mail, unsub, true), unsub)
+    return json({ test: true, kind, to, subject: mail.subject, ...r })
   }
 
   // Guard 2 — kill switch.
@@ -219,22 +356,34 @@ serve(async (req) => {
 
   for (const row of rows as Array<Record<string, unknown>>) {
     const id = String(row.id)
+    const kind = String(row.kind) as Kind
     const to = validEmail(String(row.email || ''))
-    if (row.still_relevant !== true || !to) {
-      const reason = !to ? 'no_email' : (row.kind === 'inactive' ? 'not_relevant_anymore' : 'excluded')
+    if (row.still_relevant !== true || !to || !KINDS.includes(kind)) {
+      const reason = !to ? 'no_email' : !KINDS.includes(kind) ? 'unknown_kind'
+        : (kind === 'welcome' ? 'excluded' : 'not_relevant_anymore')
       if (!dryRun) await db.from('learner_emails').update({ status: 'skipped', skip_reason: reason }).eq('id', id)
       skipped++; log.push({ id, skipped: reason }); continue
     }
 
-    const mail = buildMail(String(row.kind), firstName(String(row.full_name || '')),
-                           genderOf(String(row.gender || '')), Number(row.lessons_done || 0))
-    if (dryRun) { log.push({ id, would_send_to: to, kind: row.kind, subject: mail.subject }); continue }
+    const mail = buildMail(kind, {
+      name: firstName(String(row.full_name || '')),
+      male: isMale(String(row.gender || '')),
+      why: whyKey(String(row.why_nlp || '')),
+      chal: chalKey(String(row.digital_challenge || '')),
+      study: String(row.study_time || ''),
+      done: Number(row.lessons_done || 0),
+      min: kind === 'welcome' ? FIRST_LESSON_MIN : undefined,
+    })
+    if (dryRun) { log.push({ id, kind, subject: mail.subject }); continue }
 
     const unsub = await unsubLink(String(row.user_id))
-    const r = await sendEmail(to, mail.subject, buildText(mail, unsub, false), buildHtml(mail, unsub, false))
+    const r = await sendEmail(to, mail.subject, buildText(mail, unsub, false), buildHtml(mail, unsub, false), unsub)
     if (r.ok) {
-      await db.from('learner_emails').update({ status: 'sent', sent_at: new Date().toISOString(), provider: 'gmail_portal' }).eq('id', id)
-      sent++; log.push({ id, sent: true })
+      await db.from('learner_emails').update({
+        status: 'sent', sent_at: new Date().toISOString(),
+        provider: r.id ? `${r.provider}:${r.id}` : r.provider,
+      }).eq('id', id)
+      sent++; log.push({ id, sent: true, provider: r.provider })
     } else {
       const attempts = Number(row.attempts ?? 0) + 1
       await db.from('learner_emails').update({

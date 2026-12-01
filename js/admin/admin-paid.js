@@ -116,7 +116,7 @@ function showActivateModal() {
     modal.classList.add('active');
     document.getElementById('activate-phone').value = '';
     document.getElementById('activate-months').value = 'lifetime';
-    document.getElementById('activate-price').value = '2470';
+    document.getElementById('activate-price').value = '2970';
     document.getElementById('activate-notes').value = '';
     document.getElementById('activate-result').textContent = '';
 }
@@ -130,7 +130,7 @@ async function activateNewCustomer() {
     const monthsRaw = document.getElementById('activate-months').value;
     const lifetime = monthsRaw === 'lifetime';
     const months = lifetime ? null : (parseInt(monthsRaw) || 12);
-    const price = parseFloat(document.getElementById('activate-price').value) || 2470;
+    const price = parseFloat(document.getElementById('activate-price').value) || 2970;
     const notes = document.getElementById('activate-notes').value.trim();
     const resultEl = document.getElementById('activate-result');
 
@@ -357,7 +357,7 @@ function editSub(id) {
                         </select>
                     </label>
                     <label style="font-size:0.85rem;font-weight:600;flex:1;">מחיר (₪)
-                        <input type="number" id="edit-sub-price" value="${s.price||2470}" style="width:100%;padding:8px;border:1px solid var(--border,#ddd);border-radius:6px;font-size:0.95rem;margin-top:4px;">
+                        <input type="number" id="edit-sub-price" value="${s.price||2970}" style="width:100%;padding:8px;border:1px solid var(--border,#ddd);border-radius:6px;font-size:0.95rem;margin-top:4px;">
                     </label>
                 </div>
                 <div style="display:flex;gap:0.7rem;">
@@ -426,7 +426,7 @@ async function saveEditSub(subId, userId) {
         const lifetimeChecked = document.getElementById('edit-sub-lifetime')?.checked;
         await db.from('subscriptions').update({
             plan: document.getElementById('edit-sub-plan').value,
-            price: parseFloat(document.getElementById('edit-sub-price').value) || 2470,
+            price: parseFloat(document.getElementById('edit-sub-price').value) || 2970,
             start_date: new Date(document.getElementById('edit-sub-start').value).toISOString(),
             end_date: lifetimeChecked ? LIFETIME_END_DATE : new Date(document.getElementById('edit-sub-end').value).toISOString(),
             status: newStatus,

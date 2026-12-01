@@ -295,7 +295,7 @@ const TOOLS = [
       properties: {
         phone: { type: 'string' },
         months: { type: ['integer', 'null'], description: 'מספר חודשים, או null ללכל החיים' },
-        price: { type: 'number', description: 'ברירת מחדל 2470' },
+        price: { type: 'number', description: 'ברירת מחדל 2970' },
         notes: { type: 'string' },
       },
       required: ['phone'],
@@ -670,7 +670,7 @@ async function prepareWrite(name: string, input: any, admin: any): Promise<{ pen
       if (user.role === 'paid_customer') return { error: `${user.full_name} כבר לקוח משלם פעיל.` }
       const lifetime = input.months === null || input.months === undefined
       const months = lifetime ? null : (parseInt(input.months) || 12)
-      const price = parseFloat(input.price) || 2470
+      const price = parseFloat(input.price) || 2970
       return { pending: {
         type: 'open_access', user_id: user.id, full_name: user.full_name, phone: user.phone,
         lifetime, months, price, notes: input.notes || null,
@@ -764,7 +764,7 @@ async function executeAction(pa: any, ctx: { admin: any; userClient: any; token:
       let endIso = LIFETIME_END_DATE
       if (!pa.lifetime) { const d = new Date(); d.setMonth(d.getMonth() + (pa.months || 12)); endIso = d.toISOString() }
       const { error: sErr } = await admin.from('subscriptions').insert({
-        user_id: pa.user_id, plan: 'master_course', price: pa.price || 2470,
+        user_id: pa.user_id, plan: 'master_course', price: pa.price || 2970,
         start_date: new Date().toISOString(), end_date: endIso,
         activated_by: 'admin_agent', notes: pa.notes || null, status: 'active',
       })

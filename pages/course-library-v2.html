@@ -1317,8 +1317,17 @@
   .lms-ms-discount{ display:inline-block; background:linear-gradient(135deg,#F2C766,#D4AF37); color:#1a1208; font-weight:800; font-size:.9rem; padding:.28rem 1rem; border-radius:999px; margin:.35rem 0 .15rem; }
   .lms-ms-price__now{ font-size:3.1rem; font-weight:800; color:var(--accent-gold-hover,#D4AF37); line-height:1.05; margin:.2rem 0; }
   .lms-ms-price__now small{ font-size:1.1rem; font-weight:700; color:rgba(255,255,255,.7); }
-  /* 01.12.2026: the offer is 2,470 in up to 10 payments. The monthly figure
-     (about 247) is what makes the price readable, so it sits right under it. */
+  /* 03.12.2026 (Ram + Hillel): two tiers of the same product. 2,970 with the
+     certification exam, 2,170 without. Up to 4 payments in both. */
+  .lms-ms-tiers{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1rem; margin:.9rem 0 .4rem; text-align:center; }
+  .lms-ms-tier{ border:1px solid rgba(255,255,255,.2); border-radius:18px; padding:1.2rem 1rem 1.1rem; background:rgba(255,255,255,.04); display:flex; flex-direction:column; align-items:center; gap:.25rem; }
+  .lms-ms-tier--cert{ border:2px solid #D4AF37; background:rgba(212,175,55,.09); }
+  .lms-ms-tier__tag{ display:inline-block; background:linear-gradient(135deg,#F2C766,#D4AF37); color:#1a1208; font-weight:800; font-size:.8rem; padding:.2rem .85rem; border-radius:999px; margin-bottom:.2rem; }
+  .lms-ms-tier__name{ font-weight:800; color:#fff; font-size:1.12rem; }
+  .lms-ms-tier__note{ color:rgba(255,255,255,.84); font-size:.92rem; line-height:1.6; flex:1; }
+  .lms-ms-tier .lms-ms-cta{ margin-top:.7rem; padding:.85rem 1.6rem; font-size:1rem; }
+  .lms-ms-tier .lms-ms-cta--ghost{ background:transparent; color:#fff; border:2px solid rgba(255,255,255,.65); box-shadow:none; }
+  .lms-ms-tier .lms-ms-cta--ghost:hover{ background:rgba(255,255,255,.1); box-shadow:none; }
   .lms-ms-incl{ list-style:none; padding:0; margin:0; display:grid; gap:.55rem; color:rgba(255,255,255,.92); font-size:.98rem; line-height:1.6; }
   .lms-ms-incl li{ display:flex; align-items:flex-start; gap:.55rem; }
   .lms-ms-incl i{ color:var(--accent-gold-hover,#D4AF37); margin-top:.3rem; flex:0 0 auto; }
@@ -2564,7 +2573,7 @@
         </header>
 
         <section class="lms-master-section lms-ms-hero">
-          <div class="lms-ms-badge">תוכנית ההכשרה המלאה · מאסטר, פרקטישנר, כלי תרגול ותעודות</div>
+          <div class="lms-ms-badge">תוכנית ההכשרה המלאה · מאסטר, פרקטישנר וכלי תרגול, עם אפשרות להסמכה</div>
           <h2 class="lms-ms-hero__h">
             התוכנית שתהפוך אותך מ״עוד מישהו שלמד NLP״<br>
             <span class="lms-ms-hero__gold">ל־<bdi>MASTER</bdi> <span class="lms-ms-u">בתחום</span></span>
@@ -2591,10 +2600,23 @@
         <section class="lms-master-section lms-ms-price">
           <div style="font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:.6rem;">קורס <bdi>NLP MASTER</bdi> · לאנשים שרוצים להבין איך תת המודע עובד באמת</div>
           <div class="lms-ms-price__old">מחיר מלא: 6,200 ₪</div>
-          <div class="lms-ms-price__now">2,470 <small>₪</small></div>
-          <div class="lms-ms-payments">אפשר עד 10 תשלומים (בערך 247 ₪ בחודש)</div>
-          <div style="color:rgba(255,255,255,.85);font-weight:600;">הכל כלול: המאסטר, הפרקטישנר, כלי התרגול והתעודות</div>
-          <a href="#" data-cta="master-checkout" class="lms-ms-cta">להצטרפות למאסטר ←</a>
+          <div class="lms-ms-tiers">
+            <div class="lms-ms-tier lms-ms-tier--cert">
+              <span class="lms-ms-tier__tag">המסלול המלא</span>
+              <div class="lms-ms-tier__name">עם מבחן הסמכה</div>
+              <div class="lms-ms-price__now">2,970 <small>₪</small></div>
+              <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
+              <div class="lms-ms-tier__note">כל התוכן, ועוד אפשרות לגשת למבחן מול רם. במידה שמתאימים, מקבלים תעודה.</div>
+              <a href="#" data-cta="master-checkout" data-tier="cert" class="lms-ms-cta">למסלול עם הסמכה ←</a>
+            </div>
+            <div class="lms-ms-tier">
+              <div class="lms-ms-tier__name">בלי מבחן הסמכה</div>
+              <div class="lms-ms-price__now">2,170 <small>₪</small></div>
+              <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
+              <div class="lms-ms-tier__note">כל התוכן: המאסטר, הסדנאות, הפרקטישנר וכלי התרגול. בלי מבחן ובלי תעודה.</div>
+              <a href="#" data-cta="master-checkout" data-tier="basic" class="lms-ms-cta lms-ms-cta--ghost">למסלול בלי הסמכה ←</a>
+            </div>
+          </div>
           <div class="lms-ms-reassure">
             <span><i class="fa-solid fa-lock"></i>תשלום מאובטח</span>
             <span><i class="fa-solid fa-bolt"></i>גישה מיידית</span>
@@ -2659,18 +2681,30 @@
             <li><i class="fa-solid fa-check"></i><span>שתי סדנאות הבונוס: מסרים מרגשות וסגנונות תקשורת</span></li>
             <li><i class="fa-solid fa-check"></i><span>קורס <bdi>NLP PRACTITIONER</bdi> המלא (51 שיעורים)</span></li>
             <li><i class="fa-solid fa-check"></i><span>כלי התרגול המלאים: משחק ה-<bdi>NLP</bdi> וסימולטור התרגול</span></li>
-            <li><i class="fa-solid fa-check"></i><span>תעודות</span></li>
-            <li><i class="fa-solid fa-check"></i><span>אפשרות לגשת למבחן הסמכה מול רם אלוס</span></li>
+            <li><i class="fa-solid fa-check"></i><span>במסלול עם ההסמכה: אפשרות לגשת למבחן מול רם אלוס, ובמידה שמתאימים, תעודה</span></li>
           </ul>
-          <div class="lms-ms-incl__pay">2,470 ₪, אפשר עד 10 תשלומים</div>
+          <div class="lms-ms-incl__pay">2,970 ₪ עם מבחן הסמכה, או 2,170 ₪ בלי. אפשר עד 4 תשלומים.</div>
         </section>
 
         <section class="lms-master-section lms-ms-price">
           <div class="lms-ms-price__old">מחיר מלא: 6,200 ₪</div>
-          <div class="lms-ms-price__now">2,470 <small>₪</small></div>
-          <div class="lms-ms-payments">אפשר עד 10 תשלומים (בערך 247 ₪ בחודש)</div>
-          <div style="color:rgba(255,255,255,.85);font-weight:600;">הכל כלול: המאסטר, הפרקטישנר, כלי התרגול והתעודות</div>
-          <a href="#" data-cta="master-checkout" class="lms-ms-cta">להצטרפות למאסטר ←</a>
+          <div class="lms-ms-tiers">
+            <div class="lms-ms-tier lms-ms-tier--cert">
+              <span class="lms-ms-tier__tag">המסלול המלא</span>
+              <div class="lms-ms-tier__name">עם מבחן הסמכה</div>
+              <div class="lms-ms-price__now">2,970 <small>₪</small></div>
+              <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
+              <div class="lms-ms-tier__note">כל התוכן, ועוד אפשרות לגשת למבחן מול רם. במידה שמתאימים, מקבלים תעודה.</div>
+              <a href="#" data-cta="master-checkout" data-tier="cert" class="lms-ms-cta">למסלול עם הסמכה ←</a>
+            </div>
+            <div class="lms-ms-tier">
+              <div class="lms-ms-tier__name">בלי מבחן הסמכה</div>
+              <div class="lms-ms-price__now">2,170 <small>₪</small></div>
+              <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
+              <div class="lms-ms-tier__note">כל התוכן: המאסטר, הסדנאות, הפרקטישנר וכלי התרגול. בלי מבחן ובלי תעודה.</div>
+              <a href="#" data-cta="master-checkout" data-tier="basic" class="lms-ms-cta lms-ms-cta--ghost">למסלול בלי הסמכה ←</a>
+            </div>
+          </div>
           <div class="lms-ms-reassure">
             <span><i class="fa-solid fa-lock"></i>תשלום מאובטח</span>
             <span><i class="fa-solid fa-bolt"></i>גישה מיידית</span>
@@ -2685,7 +2719,7 @@
         <!-- Sticky mobile buy bar (mobile + master-sales view only) -->
         <div class="lms-ms-stickybar" id="masterStickyBar">
           <div class="lms-ms-stickybar__info">
-            <span class="lms-ms-stickybar__now">2,470 ₪</span>
+            <span class="lms-ms-stickybar__now">מ-2,170 ₪</span>
             <span class="lms-ms-stickybar__old">6,200 ₪</span>
           </div>
           <a href="#" class="lms-ms-stickybar__cta" id="masterStickyCta">להצטרפות למאסטר ←</a>
@@ -2865,12 +2899,12 @@
         <li>10 מפגשי מאסטר מוקלטים עם חוברות עבודה</li>
         <li>שתי סדנאות בונוס</li>
         <li>כלי התרגול המלאים: משחק ה-NLP וסימולטור התרגול</li>
-        <li>תעודות ואפשרות למבחן הסמכה מול רם</li>
+        <li>במסלול עם ההסמכה: מבחן מול רם, ובמידה שמתאימים, תעודה</li>
       </ul>
       <div style="text-align:center;margin:1.1rem 0 .9rem;">
         <div style="font-size:.9rem;color:var(--text-muted);text-decoration:line-through;opacity:.88;">6,200 ₪</div>
-        <div style="font-size:2rem;font-weight:800;color:var(--accent-gold-hover);line-height:1.1;">2,470 ₪</div>
-        <div style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem;">אפשר עד 10 תשלומים</div>
+        <div style="font-size:2rem;font-weight:800;color:var(--accent-gold-hover);line-height:1.1;">מ-2,170 ₪</div>
+        <div style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem;">2,970 ₪ עם מבחן הסמכה · עד 4 תשלומים</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:.6rem;">
         <button type="button" class="lms-modal__action-btn lms-modal__action-btn--gold" onclick="trainingCtaCheckout()" style="justify-content:center;font-size:15px;padding:12px 16px;">
@@ -2888,11 +2922,11 @@
     <button type="button" class="lms-modal__close" aria-label="סגור" onclick="closeMasterPitch()">×</button>
     <div class="lmsmp-kicker"><i class="fa-solid fa-crown"></i> מילה מרם</div>
     <h2 id="lmsMasterPitchTitle" class="lmsmp-h">רגע לפני שמתחילים</h2>
-    <p class="lmsmp-text">הפרקטישנר המלא פתוח לכם כאן בחינם. למי שרוצה להעמיק יש את ה-<bdi>MASTER</bdi>. עשרה מפגשים מוקלטים עם חוברות עבודה, שתי סדנאות, כלי התרגול ותעודות. ויש גם אפשרות לגשת אצלי למבחן הסמכה.</p>
+    <p class="lmsmp-text">הפרקטישנר המלא פתוח לכם כאן בחינם. למי שרוצה להעמיק יש את ה-<bdi>MASTER</bdi>. עשרה מפגשים מוקלטים עם חוברות עבודה, שתי סדנאות וכלי התרגול. ולמי שרוצה, יש גם מסלול עם מבחן הסמכה אצלי.</p>
     <div class="lmsmp-offer">
       <div class="lmsmp-offer-top">מחיר מלא <s>6,200 ש״ח</s></div>
-      <div class="lmsmp-price">2,470 <small>ש״ח</small></div>
-      <div class="lmsmp-bonus"><i class="fa-solid fa-credit-card"></i> אפשר עד 10 תשלומים</div>
+      <div class="lmsmp-price"><small>מ-</small>2,170 <small>ש״ח</small></div>
+      <div class="lmsmp-bonus"><i class="fa-solid fa-credit-card"></i> 2,970 ש״ח עם מבחן הסמכה · עד 4 תשלומים</div>
     </div>
     <button type="button" class="lmsmp-cta" onclick="masterPitchCta()"><i class="fa-solid fa-crown"></i> לפרטים על המאסטר</button>
     <button type="button" class="lmsmp-link" onclick="closeMasterPitch()">אולי בפעם אחרת</button>
@@ -2917,8 +2951,8 @@
     </p>
     <div class="lmsmp-offer">
       <div class="lmsmp-offer-top">מחיר מלא <s>6,200 ש״ח</s></div>
-      <div class="lmsmp-price">2,470 <small>ש״ח</small></div>
-      <div class="lmsmp-bonus"><i class="fa-solid fa-credit-card"></i> אפשר עד 10 תשלומים (בערך 247 ש״ח בחודש)</div>
+      <div class="lmsmp-price"><small>מ-</small>2,170 <small>ש״ח</small></div>
+      <div class="lmsmp-bonus"><i class="fa-solid fa-credit-card"></i> 2,970 ש״ח עם מבחן הסמכה · עד 4 תשלומים</div>
     </div>
     <!-- 16.11.2026: what the Master includes, from the sales page package list. Before this the
          popup showed only a price, with no word about the practitioner recordings or the workshops. -->
@@ -2927,8 +2961,7 @@
       <li><i class="fa-solid fa-gift"></i> שתי סדנאות הבונוס</li>
       <li><i class="fa-solid fa-check"></i> הפרקטישנר המלא (51 שיעורים)</li>
       <li><i class="fa-solid fa-check"></i> משחק ה-NLP וסימולטור התרגול</li>
-      <li><i class="fa-solid fa-check"></i> תעודות</li>
-      <li><i class="fa-solid fa-check"></i> אפשרות למבחן הסמכה מול רם</li>
+      <li><i class="fa-solid fa-check"></i> במסלול עם ההסמכה: מבחן מול רם, ובמידה שמתאימים, תעודה</li>
     </ul>
     <button type="button" class="lmsmp-cta" onclick="engagedOfferCta()"><i class="fa-solid fa-crown"></i> <span data-pc-cta>קחו אותי למאסטר</span></button>
     <button type="button" class="lmsmp-link" onclick="closeEngagedOffer()">לא עכשיו, אחזור לשיעור הבא</button>
@@ -7408,9 +7441,15 @@
   // ===== Master CHECKOUT (Cardcom) — נקודת החיבור היחידה לקראדקום =====
   // ⬇️⬇️ הדבק כאן את כתובת עמוד התשלום של Cardcom (מרם) ושמור. זה מחבר אוטומטית את שני כפתורי "להצטרפות למאסטר".
   //      כל עוד ריק — הכפתורים מציגים הודעת "בקרוב" אלגנטית במקום קליק מת.
-  // 01.12.2026: new offer, 2,470 in up to 10 payments (Cardcom page 8). The webhook maps any amount > 500 to the master.
-  const MASTER_CHECKOUT_URL = 'https://secure.cardcom.solutions/EA/EA5/44agzp2bBEuvortaZzUs5w/PaymentSP';
-  const MASTER_PRICE_ILS = 2470;
+  // 03.12.2026 (Ram + Hillel): two tiers, up to 4 payments each. The Cardcom webhook maps any
+  // amount > 500 to the master, so both open the same access; the tier is told apart by the
+  // amount paid (2,970 = with the certification exam, 2,170 = without).
+  const MASTER_TIERS = {
+    cert:  { url: 'https://secure.cardcom.solutions/EA/EA5/44agzp2bBEuvortaZzUs5w/PaymentSP', price: 2970 }, // page 8
+    basic: { url: '', price: 2170 },  // ⬅ new Cardcom page (2,170). Empty = "coming soon" toast.
+  };
+  const MASTER_CHECKOUT_URL = MASTER_TIERS.cert.url;  // kept for any caller without a tier
+  let MASTER_PRICE_ILS = MASTER_TIERS.cert.price;
 
   // Cardcom is a third-party host, so the click out of the portal is the last
   // thing we can measure. Without it we cannot see how many people reached
@@ -7423,7 +7462,7 @@
       currency: 'ILS',
       content_name: 'NLP Master',
       content_type: 'product',
-      content_ids: ['master-2470']
+      content_ids: ['master-' + MASTER_PRICE_ILS]
     };
 
     try { if (window.fbq) fbq('track', 'InitiateCheckout', props, eventId ? { eventID: eventId } : undefined); } catch(_){}
@@ -7445,8 +7484,10 @@
     ]);
   }
 
-  async function goToMasterCheckout(){
-    if (!MASTER_CHECKOUT_URL){
+  async function goToMasterCheckout(tier){
+    const t = MASTER_TIERS[tier] || MASTER_TIERS.cert;
+    MASTER_PRICE_ILS = t.price;
+    if (!t.url){
       showCheckoutSoonToast('עמוד הרכישה ייפתח עם ההשקה 🚀');
       return;
     }
@@ -7456,7 +7497,7 @@
       (async () => { try { await trackMasterCheckout(); } catch(_){} })(),
       Promise.race([logMasterSalesEvent('checkout_click', _msLastSource), new Promise(r => setTimeout(r, 800))])
     ]);
-    window.location.href = MASTER_CHECKOUT_URL;
+    window.location.href = t.url;
   }
   // Cross-IIFE consumers (training_cta + master_welcome_pitch modals live in the
   // engagement IIFE) reach these only via window.
@@ -7765,7 +7806,7 @@
           consent.focus();
           return;
         }
-        goToMasterCheckout();
+        goToMasterCheckout(checkoutBtn.dataset.tier);
         return;
       }
       // Lesson deep-link from old portal style

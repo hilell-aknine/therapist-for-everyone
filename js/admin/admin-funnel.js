@@ -359,12 +359,12 @@ async function updateStageFromModal(userId, stage) {
 }
 
 async function quickActivate(userId, phone) {
-    if (!confirm('להפעיל גישה בתשלום (מאסטר ₪2,470, לכל החיים) ללקוח זה?')) return;
+    if (!confirm('להפעיל גישה בתשלום (מאסטר ₪2,970, לכל החיים) ללקוח זה?')) return;
     try {
         // Lifetime access = far-future end_date (subscriptions.end_date is NOT NULL,
         // and the nightly expiry crons compare end_date to now() — 2099 never expires)
         await db.from('subscriptions').insert({
-            user_id: userId, plan: 'master_course', price: 2470,
+            user_id: userId, plan: 'master_course', price: 2970,
             start_date: new Date().toISOString(), end_date: '2099-01-01T00:00:00.000Z',
             activated_by: 'admin_dashboard', status: 'active'
         });

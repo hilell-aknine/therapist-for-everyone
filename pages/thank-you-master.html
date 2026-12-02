@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>תודה על הרכישה | בית המטפלים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700&family=Frank+Ruhl+Libre:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --petrol:#003B46; --teal:#00606B; --frost:#E8F1F2; --gold:#D4AF37; --ink:#0f2a30; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         padding:16px; font-family:'Heebo',Arial,sans-serif; color:var(--ink);
+         background:linear-gradient(160deg,var(--frost) 0%,#fff 60%); }
+  .card { width:100%; max-width:460px; background:rgba(255,255,255,.88); backdrop-filter:blur(14px);
+          border:1px solid rgba(0,59,70,.12); border-top:3px solid var(--gold); border-radius:18px;
+          padding:34px 26px; text-align:center; box-shadow:0 18px 40px rgba(0,59,70,.10); }
+  .tick { width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:var(--petrol);
+          color:var(--gold); display:flex; align-items:center; justify-content:center; font-size:30px; }
+  h1 { font-family:'Frank Ruhl Libre',serif; color:var(--petrol); font-size:28px; margin:0 0 12px; }
+  p  { font-size:16px; line-height:1.7; margin:0 0 10px; }
+  .muted { color:#5b6f74; font-size:14px; }
+  .status { margin:18px 0 6px; padding:12px 14px; border-radius:12px; background:var(--frost);
+            font-weight:600; color:var(--petrol); }
+  .status.ok { background:#e6f4ea; color:#14532d; }
+  a.btn { display:inline-block; margin-top:14px; background:var(--petrol); color:#fff; text-decoration:none;
+          padding:13px 26px; border-radius:10px; font-weight:600; font-size:17px; }
+  a.btn:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  a.btn[hidden], .status[hidden], .muted[hidden] { display:none; }
+  @media (prefers-reduced-motion:no-preference) { .dots::after { content:'…'; animation:b 1.2s steps(4) infinite; } }
+  @keyframes b { 0%{opacity:.2} 50%{opacity:1} 100%{opacity:.2} }
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+  <div class="tick" aria-hidden="true">✓</div>
+  <h1>תודה על הרכישה</h1>
+  <p>קורס המאסטר, הסדנאות והפרקטישנר המלא עוברים עכשיו לחשבון שלך.</p>
+
+  <div class="status" id="status"><span class="dots">בודקים שהגישה נפתחה</span></div>
+
+  <a class="btn" id="goBtn" href="course-library-v2.html" hidden>כניסה לקורס</a>
+  <a class="btn" id="loginBtn" href="login-v2.html" hidden>כניסה לחשבון</a>
+
+  <p class="muted" id="hint" hidden></p>
+  <p class="muted">הגישה נפתחת אוטומטית תוך כדקה אחרי התשלום. התעודה והבחינה אצל רם מתואמות אחר כך מולנו בהודעה.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase-config.js"></script>
+<script src="../js/supabase-client.js"></script>
+<script>
+(async function () {
+  var status = document.getElementById('status');
+  var goBtn = document.getElementById('goBtn');
+  var loginBtn = document.getElementById('loginBtn');
+  var hint = document.getElementById('hint');
+
+  function setStatus(text, ok) { status.textContent = text; status.className = 'status' + (ok ? ' ok' : ''); }
+  function done() {
+    setStatus('הגישה נפתחה. אפשר להתחיל ללמוד.', true);
+    goBtn.hidden = false; hint.hidden = true;
+  }
+
+  var sb = window.supabaseClient;
+  if (!sb) { goBtn.hidden = false; setStatus('התשלום התקבל. כנסו לפורטל.', true); return; }
+
+  var s = (await sb.auth.getSession()).data.session;
+  if (!s) {
+    // Not signed in on this device: they must sign in with the email they bought with.
+    setStatus('כדי להיכנס, התחברו לחשבון שלכם.', false);
+    loginBtn.hidden = false;
+    hint.hidden = false;
+    hint.textContent = 'אם נרשמתם לקורס החינמי, השתמשו באותו מייל שבו שילמתם.';
+    return;
+  }
+
+  var tries = 0, MAX = 15;          // 15 x 4s = about a minute
+  async function check() {
+    tries++;
+    var r = await sb.from('profiles').select('role').eq('id', s.user.id).maybeSingle();
+    var role = r && r.data && r.data.role;
+    if (role === 'paid_customer' || role === 'admin') { done(); return; }
+    if (tries >= MAX) {
+      setStatus('הגישה עדיין לא נפתחה.', false);
+      hint.hidden = false;
+      hint.textContent = 'זה קורה לפעמים. נסו לרענן בעוד כמה דקות. אם עדיין לא נפתח, כתבו לנו בהודעה ונפתח ידנית.';
+      goBtn.hidden = false; goBtn.textContent = 'לפורטל';
+      return;
+    }
+    setTimeout(check, 4000);
+  }
+  check();
+})();
+</script>
+</body>
+</html>

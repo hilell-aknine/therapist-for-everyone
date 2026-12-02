@@ -4768,7 +4768,7 @@
         <span class="lms-sb-item__label">תוכנית המאסטרים שלנו</span>
         <span class="lms-sb-item__badge" style="background:rgba(212,175,55,.2);color:var(--accent-gold-hover);">מבצע</span>
       </a>
-      <a class="lms-sb-item" href="#master" data-nav="master" id="sbMasterItem" style="${_isPaidCustomer ? '' : 'display:none;'}">
+      <a class="lms-sb-item" href="#master" data-nav="master" id="sbMasterItem" style="${(_isPaidCustomer || _hasWorkshops) ? '' : 'display:none;'}">
         <span class="lms-sb-item__icon"><i class="fa-solid fa-crown"></i></span>
         <span class="lms-sb-item__label">קורס המאסטר</span>
       </a>
@@ -5043,7 +5043,8 @@
   }
   function setCourse(c){
     if (c !== 'nlp-master' && c !== 'nlp-practitioner' && c !== 'nlp-techniques') return;
-    if ((c === 'nlp-master' || c === 'nlp-techniques') && !_isPaidCustomer) return;
+    if (c === 'nlp-master' && !(_isPaidCustomer || _hasWorkshops)) return;
+    if (c === 'nlp-techniques' && !(_isPaidCustomer || _hasPractice)) return;
     if (c === courseType){ document.body.classList.remove('view-player','view-ambassador','view-master','view-master-sales','view-buddy','view-feed'); renderAll(); window.scrollTo({top:0,behavior:'smooth'}); return; }
     courseType = c;
     modules = (c === 'nlp-master') ? getMasterAsModules() : (c === 'nlp-techniques') ? getTechniquesAsModules() : PRACTITIONER_MODULES;
@@ -5087,8 +5088,8 @@
   function refreshCourseMenu(){
     const mM = document.getElementById('courseMenuMaster');
     const mT = document.getElementById('courseMenuTech');
-    if (mM) mM.style.display = _isPaidCustomer ? '' : 'none';
-    if (mT) mT.style.display = _isPaidCustomer ? '' : 'none';
+    if (mM) mM.style.display = (_isPaidCustomer || _hasWorkshops) ? '' : 'none';
+    if (mT) mT.style.display = (_isPaidCustomer || _hasPractice) ? '' : 'none';
     // The practice card follows the lesson, not a global flag: it shows only when
     // a published scenario exists for this lesson (master ones only once the paid
     // role is known, which is why this runs again from here).
@@ -5120,7 +5121,7 @@
     if (!course || !pill || !menu) return;
     const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
     const toggle = (e) => {
-      if (!isMobile() || !_isPaidCustomer) return; // desktop + free users: plain label, no accordion
+      if (!isMobile() || !(_isPaidCustomer || _hasPractice || _hasWorkshops)) return; // desktop + free users: plain label, no accordion
       e.preventDefault(); e.stopPropagation();
       const willOpen = !menu.classList.contains('is-open');
       if (willOpen){
@@ -7129,6 +7130,9 @@
 
   // ===== Master view (paid customers / admin) =====
   let _isPaidCustomer = false;
+  // Separate products (2026-12-02): practice-only / workshops-only buyers. Set from the
+  // my_products() RPC. They are NOT _isPaidCustomer, so every full-package guard stays closed.
+  let _hasPractice = false, _hasWorkshops = false;
   let _isAdmin = false; // gates the admin-only Master SALES preview
 
   const MASTER_WORKBOOKS = [
@@ -7252,6 +7256,25 @@
         // Unlock the AI mentor pane if a lesson was opened before the role resolved.
         try { if (typeof resetAiChat === 'function' && aiHistory.length === 0) resetAiChat(); } catch(_){}
       }
+      // Separate products: a non-package user may hold practice and/or workshops only.
+      // Content is still gated in get-master-lessons; this only decides which tabs to show.
+      if (profile && profile.role !== 'paid_customer' && profile.role !== 'admin'){
+        try {
+          const { data: prods } = await supabaseClient.rpc('my_products');
+          const list = Array.isArray(prods) ? prods : [];
+          _hasPractice = list.includes('practice');
+          _hasWorkshops = list.includes('workshops');
+          if (_hasPractice){ const tt = document.getElementById('techniquesTab'); if (tt) tt.style.display = 'inline-flex'; }
+          if (_hasWorkshops){
+            const mt = document.getElementById('masterTab'); if (mt) mt.style.display = 'inline-flex';
+            const sb = document.getElementById('sbMasterItem'); if (sb) sb.style.display = '';
+          }
+          if (_hasPractice || _hasWorkshops){
+            const hc = document.getElementById('hdCourse'); if (hc) hc.classList.add('has-switch');
+            try { refreshCourseMenu(); } catch(_){}
+          }
+        } catch(_){}
+      }
       // master_welcome_pitch — first-registration Master offer (Hillel 2026-06-11).
       // Arms ONLY for free-role users whose auth account was created on/after the
       // launch date (new registrants, not the existing member base), once ever
@@ -7272,7 +7295,7 @@
   }
 
   async function showMasterView(skipPush){
-    if (!_isPaidCustomer){
+    if (!(_isPaidCustomer || _hasWorkshops)){
       // Master marketing hidden 2026-05-24 — was: window.location.href = 'training.html';
       console.info('Master access requires paid membership.');
       return;
@@ -7434,7 +7457,9 @@
 
   function loadMaster(){
     const wbGrid = document.getElementById('masterWorkbooksGrid');
-    if (wbGrid){
+    const _wbSection = wbGrid ? wbGrid.closest('section') : null;
+    if (_wbSection) _wbSection.style.display = _isPaidCustomer ? '' : 'none';
+    if (wbGrid && _isPaidCustomer){
       wbGrid.innerHTML = MASTER_WORKBOOKS.map((wb, i) => `
         <div class="lms-master-card">
           <div class="lms-master-card__head">
@@ -7472,6 +7497,7 @@
     if (subtitle){
       let txt = `${regularChapters} פרקי וידאו ב-${regularMods.length} מפגשים + 6 חוברות עבודה`;
       if (bonusMods.length) txt += ` · ${bonusMods.length} סדנאות בונוס`;
+      if (!_isPaidCustomer) txt = `${bonusMods.length} סדנאות מלאות`;
       subtitle.textContent = txt;
     }
 
@@ -7784,7 +7810,7 @@
     // render/route can consume them. Non-paid users never fetch (fails closed,
     // zero console errors). On fetch failure MASTER_MODULES stays empty → master
     // section renders its "content updating" empty state, identical to no access.
-    if (_isPaidCustomer){ await fetchMasterModules(); }
+    if (_isPaidCustomer || _hasPractice || _hasWorkshops){ await fetchMasterModules(); }
     renderAll(); // re-render so sidebar shows master item if paid
     // Direct-to-Master entry (?view=master) — used by the post-purchase WhatsApp
     // magic link. A #master fragment can't be used there: Supabase appends its own

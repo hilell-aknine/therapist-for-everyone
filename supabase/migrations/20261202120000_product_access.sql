@@ -74,3 +74,23 @@ $$;
 
 revoke all on function public.grant_product(uuid, text, text, int) from public;
 grant execute on function public.grant_product(uuid, text, text, int) to authenticated;
+
+-- Practice product includes the practitioner workbooks (Hillel 2026-12-02: "whoever buys wants
+-- the whole Practitioner"). Exactly three files of the paid `workbooks` bucket, checked by content:
+--   nlp-practitioner-main-workbook.pdf  (137 pp, "מכתב מרם", practitioner main workbook)
+--   full-techniques-book.pdf            (41 pp, the techniques shown in the demos)
+--   submodalities-questionnaire.pdf     (2 pp, practitioner exercise sheet)
+-- NOT included: master-course-workbook, master-nlp-techniques, bonus-emotions-messages.
+-- Lesson summaries (pages/summaries/lesson-1..7.html) are static public pages, not gated here.
+drop policy if exists "practice_product_read_workbooks" on storage.objects;
+create policy "practice_product_read_workbooks" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'workbooks'
+    and name in ('nlp-practitioner-main-workbook.pdf','full-techniques-book.pdf','submodalities-questionnaire.pdf')
+    and exists (
+      select 1 from public.product_access pa
+       where pa.user_id = auth.uid() and pa.product = 'practice'
+         and pa.revoked_at is null and (pa.expires_at is null or pa.expires_at > now())
+    )
+  );

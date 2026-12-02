@@ -6517,7 +6517,18 @@
     const masterWorkbookItems = MASTER_WORKBOOKS.map((wb, i) => ({
       icon: wb.icon, t: wb.title, s: 'חוברת עבודה — PDF', href:'#', gold:false, blank:false, wb:i
     }));
-    const items = (courseType === 'nlp-master') ? [
+    // Practitioner techniques course: the per-lesson summary numbering (summaries/lesson-N) belongs
+    // to the 7 practitioner modules, not to this catalog, so it would point at the wrong summary.
+    // Show the general summaries index, plus the practitioner workbooks for whoever may open them
+    // (full package, or the separate practice product; storage RLS enforces it again server-side).
+    const PRACTITIONER_WB = [0, 3, 4]; // main workbook · full techniques book · submodalities sheet
+    const techItems = [
+      ...((_isPaidCustomer || _hasPractice) ? PRACTITIONER_WB.map(i => ({
+        icon: MASTER_WORKBOOKS[i].icon, t: MASTER_WORKBOOKS[i].title, s: 'חוברת עבודה — PDF', href:'#', gold:i === 0, blank:false, wb:i
+      })) : []),
+      { icon:'fa-solid fa-list-check', t:'כל סיכומי השיעורים', s:'רשימת כל 7 הסיכומים', href:'summaries/index.html', gold:false, blank:true }
+    ];
+    const items = (courseType === 'nlp-techniques') ? techItems : (courseType === 'nlp-master') ? [
       ...(masterHasSummary ? [
         { icon:'fa-solid fa-file-lines', t:'סיכום השיעור הזה', s:`נקודות המפתח מ${mod.title}`, href:`summaries-master/master-lesson-${masterRegularOrdinal}.html`, gold:true, blank:true }
       ] : [

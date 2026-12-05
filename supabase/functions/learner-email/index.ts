@@ -63,7 +63,7 @@ const KINDS: Kind[] = ['welcome', 'not_started', 'inactive', 'buddy']
 // Copy approved by Hillel 05.12.2026 (house-editor pending: bvm-buddy-email).
 // Gender-neutral on purpose, so no {g:} forms. The WhatsApp community line goes only
 // to 3+ lesson learners (Hillel: not to those under 3).
-const BUDDY_FROM = Deno.env.get('BUDDY_EMAIL_FROM') || 'הילל מבית המטפלים <no-reply@therapist-home.com>'
+const BUDDY_FROM = Deno.env.get('BUDDY_EMAIL_FROM') || 'בית המטפלים - NLP <no-reply@therapist-home.com>'
 const BUDDY_LINK = `${SITE}/pages/course-library-v2.html#buddy`
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/Lp3MNZ7fmGu8dmUzaUluyx'
 type Variant = 'a' | 'b' | 'c1' | 'c0'
@@ -235,7 +235,7 @@ function buildBuddyMail(v: Variant, c: Ctx): Mail {
     after: withGroup ? ['יש גם קבוצת וואטסאפ של הקהילה, אם עוד לא הצטרפת:', '{link}', 'הילל', 'צוות בית המטפלים']
                      : ['הילל', 'צוות בית המטפלים'],
     afterLink: withGroup ? WHATSAPP_GROUP : undefined,
-    from: BUDDY_FROM, senderName: 'הילל מבית המטפלים', minimalFooter: true,
+    from: BUDDY_FROM, senderName: 'בית המטפלים - NLP', minimalFooter: true,
   }
 }
 

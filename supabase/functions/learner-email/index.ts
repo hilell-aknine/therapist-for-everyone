@@ -5,6 +5,9 @@
 //   'welcome'     (n1) — after signup
 //   'not_started' (s1) — 7+ days, never finished a lesson
 //   'inactive'    (w1) — finished 1+ lessons, then 15-45 days quiet
+// Plus one broadcast, signed by Hillel from the team (05.12.2026):
+//   'buddy'       — "ללמוד עם חבר", variants a / b / c1 / c0 (see the buddy migration)
+//                   behind its own switch, learner_email_settings.buddy_enabled
 // Who gets what: migrations 20261102120000_learner_emails.sql + 20261201120000_learner_emails_v2.sql.
 //
 // Delivery: Resend first, from the verified domain (no-reply@therapist-home.com),
@@ -53,8 +56,20 @@ const SEND_DELAY_MS = 1500
 // risks a duplicate in a learner's inbox (seen with the monthly email, Aug 2026).
 const MAX_ATTEMPTS = 2
 
-type Kind = 'welcome' | 'not_started' | 'inactive'
-const KINDS: Kind[] = ['welcome', 'not_started', 'inactive']
+type Kind = 'welcome' | 'not_started' | 'inactive' | 'buddy'
+const KINDS: Kind[] = ['welcome', 'not_started', 'inactive', 'buddy']
+
+// ─── 'buddy' broadcast ───────────────────────────────────────────────────────
+// Copy approved by Hillel 05.12.2026 (house-editor pending: bvm-buddy-email).
+// Gender-neutral on purpose, so no {g:} forms. The WhatsApp community line goes only
+// to 3+ lesson learners (Hillel: not to those under 3).
+const BUDDY_FROM = Deno.env.get('BUDDY_EMAIL_FROM') || 'הילל מבית המטפלים <no-reply@therapist-home.com>'
+const BUDDY_LINK = `${SITE}/pages/course-library-v2.html#buddy`
+const WHATSAPP_GROUP = 'https://chat.whatsapp.com/Lp3MNZ7fmGu8dmUzaUluyx'
+type Variant = 'a' | 'b' | 'c1' | 'c0'
+const VARIANTS: Variant[] = ['a', 'b', 'c1', 'c0']
+const BUDDY_OPEN = 'בפורטל יש עכשיו אפשרות ללמוד עם חבר, לומד שנמצא בערך באותו מקום בקורס כמוך.'
+const BUDDY_HOW = 'כדי להצטרף נכנסים דרך הכפתור ולוחצים "אני בעניין".'
 
 // Copy: content-private/email-bank/index.html (T: n1 / s1 / w1, plus why / chal).
 // Verbatim, except one fix in CHAL.mot: the bank's "{g:ותראה|ותראי}" renders "ותראהי"
@@ -69,7 +84,7 @@ const CHAL: Record<string, string> = {
   time: "כתבת לי שהאתגר הכי גדול שלך הוא זמן.\nהשיעור הבא לוקח {min} דקות.\nזה פחות מנסיעה הביתה מהעבודה.",
 }
 interface Tpl { subj: string; body: string; cta: string }
-const TPL: Record<Kind, Tpl> = {
+const TPL: Record<Exclude<Kind, 'buddy'>, Tpl> = {
   welcome: {
     subj: "קמתי באמצע השיעור ואמרתי למרצה: זה נראה לי שקר",
     cta: "לפתוח את השיעור הראשון",
@@ -125,7 +140,12 @@ interface Ctx {
   name: string; male: boolean; why: string; chal: string
   done: number; study: string; next?: string; min?: string
 }
-interface Mail { kind: Kind; subject: string; lines: string[]; cta: string; link: string }
+interface Mail {
+  kind: Kind; subject: string; lines: string[]; cta: string; link: string
+  after?: string[]       // lines under the button (WhatsApp line, signature)
+  afterLink?: string     // URL printed on its own line inside `after`
+  from?: string; senderName?: string; minimalFooter?: boolean
+}
 
 // Fill tokens in one line. Returns null when the line needs a value we do not have
 // ({next}, {min}, {study}) — the caller drops it instead of guessing.
@@ -165,7 +185,7 @@ function fillBlock(text: string, c: Ctx): string[] | null {
   return out
 }
 
-function buildMail(kind: Kind, c: Ctx): Mail {
+function buildMail(kind: Exclude<Kind, 'buddy'>, c: Ctx): Mail {
   const t = TPL[kind]
   const lines: string[] = []
   let prevDropped = false
@@ -189,6 +209,36 @@ function buildMail(kind: Kind, c: Ctx): Mail {
   return { kind, subject, lines, cta: t.cta, link }
 }
 
+function buildBuddyMail(v: Variant, c: Ctx): Mail {
+  const hi = c.name ? `היי ${c.name}, כאן הילל מצוות בית המטפלים.` : 'היי, כאן הילל מצוות בית המטפלים.'
+  const left = Math.max(1, 3 - c.done)
+  let subject: string, lines: string[], cta: string, link: string
+  if (v === 'a') {
+    subject = 'את השיעור הבא ב-NLP אפשר ללמוד עם מישהו'
+    lines = [hi, `הגעת כבר ל-${c.done} שיעורים בקורס הפרקטישנר ב-NLP.`, BUDDY_OPEN, 'זה בחינם.', BUDDY_HOW]
+    cta = 'לראות מי שם'; link = BUDDY_LINK
+  } else if (v === 'b') {
+    subject = 'חוזרים לקורס ה-NLP, והפעם לא לבד'
+    lines = [hi, `עד עכשיו סיימת ${c.done} שיעורים בקורס הפרקטישנר ב-NLP.`,
+      'הקורס פתוח לך בחינם, והשיעורים מחכים במקום שעצרת.', BUDDY_OPEN, 'גם זה בחינם.', BUDDY_HOW]
+    cta = 'לראות מי לומד עכשיו'; link = BUDDY_LINK
+  } else {
+    subject = left === 1 ? 'עוד שיעור אחד ב-NLP ואפשר ללמוד עם חבר' : `עוד ${left} שיעורים ב-NLP ואפשר ללמוד עם חבר`
+    lines = [hi, 'נרשמת לקורס הפרקטישנר ב-NLP, והוא פתוח לך בחינם.', BUDDY_OPEN, 'גם זה בחינם.',
+      'האפשרות נפתחת אחרי 3 שיעורים.', left === 1 ? 'נשאר לך עוד שיעור אחד.' : `נשארו לך עוד ${left}.`]
+    if (v === 'c0') { cta = 'להתחיל את השיעור הראשון'; link = FIRST_LESSON_LINK }
+    else { cta = 'להמשיך לשיעור הבא'; link = CONTINUE_LINK }
+  }
+  const withGroup = v === 'a' || v === 'b'
+  return {
+    kind: 'buddy', subject, lines, cta, link,
+    after: withGroup ? ['יש גם קבוצת וואטסאפ של הקהילה, אם עוד לא הצטרפת:', '{link}', 'הילל', 'צוות בית המטפלים']
+                     : ['הילל', 'צוות בית המטפלים'],
+    afterLink: withGroup ? WHATSAPP_GROUP : undefined,
+    from: BUDDY_FROM, senderName: 'הילל מבית המטפלים', minimalFooter: true,
+  }
+}
+
 async function unsubLink(userId: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(UNSUB_SECRET),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
@@ -199,6 +249,13 @@ async function unsubLink(userId: string): Promise<string> {
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+function afterHtml(mail: Mail): string {
+  if (!mail.after?.length) return ''
+  return mail.after.map((l) => l === '{link}' && mail.afterLink
+    ? `<p style="margin:0 0 14px;"><a href="${mail.afterLink}" style="color:#003B46;">${esc(mail.afterLink)}</a></p>`
+    : `<p style="margin:0 0 ${l === 'הילל' ? '0' : '14px'};">${esc(l)}</p>`).join('\n') + '\n'
 }
 
 function buildHtml(mail: Mail, unsub: string, isTest: boolean): string {
@@ -217,8 +274,10 @@ ${head}<div style="text-align:center;margin:0 0 18px;"><img src="${LOGO}" alt="�
 ${body}
 </div>
 <p style="margin:26px 0;"><a href="${mail.link}" style="background:#003B46;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;display:inline-block;font-weight:bold;">${esc(mail.cta)}</a></p>
-<p style="font-size:12px;color:#667;margin-top:28px;line-height:1.6;">בית המטפלים · פורטל הלמידה<br>
-קיבלת את המייל כי נרשמת לפורטל. <a href="${unsub}" style="color:#667;">להפסקת המיילים האלה</a></p>
+${afterHtml(mail)}${mail.minimalFooter
+  ? `<p style="font-size:12px;color:#8a949a;margin-top:28px;"><a href="${unsub}" style="color:#8a949a;">להסרה</a></p>`
+  : `<p style="font-size:12px;color:#667;margin-top:28px;line-height:1.6;">בית המטפלים · פורטל הלמידה<br>
+קיבלת את המייל כי נרשמת לפורטל. <a href="${unsub}" style="color:#667;">להפסקת המיילים האלה</a></p>`}
 </div></body></html>`
 }
 
@@ -226,19 +285,20 @@ function buildText(mail: Mail, unsub: string, isTest: boolean): string {
   return (isTest ? '[בדיקה] הודעת בדיקה. לא נשלחה לאף לומד.\n\n' : '') +
     mail.lines.map((l) => (l.startsWith('>>') ? `"${l.slice(2).trim()}"` : l)).join('\n') +
     `\n\n${mail.cta}: ${mail.link}\n\n` +
-    `להפסקת המיילים האלה: ${unsub}`
+    (mail.after?.length ? mail.after.map((l) => (l === '{link}' ? (mail.afterLink || '') : l)).join('\n') + '\n\n' : '') +
+    `${mail.minimalFooter ? 'להסרה' : 'להפסקת המיילים האלה'}: ${unsub}`
 }
 
 type SendResult = { ok: boolean; provider?: string; id?: string; error?: string }
 
-async function sendViaResend(to: string, subject: string, text: string, html: string, unsub: string):
-    Promise<SendResult & { ambiguous?: boolean }> {
+async function sendViaResend(to: string, subject: string, text: string, html: string, unsub: string,
+    from = RESEND_FROM): Promise<SendResult & { ambiguous?: boolean }> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: RESEND_FROM, to: [to], reply_to: REPLY_TO, subject, text, html,
+        from, to: [to], reply_to: REPLY_TO, subject, text, html,
         headers: { 'List-Unsubscribe': `<${unsub}>` },
       }),
       signal: AbortSignal.timeout(20000),
@@ -259,13 +319,14 @@ async function sendViaResend(to: string, subject: string, text: string, html: st
 }
 
 // POST form-encoded: no URL-length ceiling (GET broke the monthly email at ~7.4K chars).
-async function sendViaGmail(to: string, subject: string, text: string, html: string): Promise<SendResult> {
+async function sendViaGmail(to: string, subject: string, text: string, html: string,
+    name = 'רם מבית המטפלים'): Promise<SendResult> {
   if (!MAILER_URL || !MAILER_TOKEN) return { ok: false, error: 'gmail_not_configured' }
   try {
     const res = await fetch(MAILER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: MAILER_TOKEN, action: 'send', to, subject, body: text, html, name: 'רם מבית המטפלים' }),
+      body: new URLSearchParams({ token: MAILER_TOKEN, action: 'send', to, subject, body: text, html, name }),
       redirect: 'follow',
       signal: AbortSignal.timeout(25000),
     })
@@ -279,14 +340,15 @@ async function sendViaGmail(to: string, subject: string, text: string, html: str
   }
 }
 
-async function sendEmail(to: string, subject: string, text: string, html: string, unsub: string): Promise<SendResult> {
+async function sendEmail(to: string, subject: string, text: string, html: string, unsub: string,
+    mail?: Mail): Promise<SendResult> {
   let resendErr = 'resend_not_configured'
   if (RESEND_API_KEY) {
-    const r = await sendViaResend(to, subject, text, html, unsub)
+    const r = await sendViaResend(to, subject, text, html, unsub, mail?.from || RESEND_FROM)
     if (r.ok || r.ambiguous) return r
     resendErr = r.error || 'resend_failed'
   }
-  const g = await sendViaGmail(to, subject, text, html)
+  const g = await sendViaGmail(to, subject, text, html, mail?.senderName)
   return g.ok ? g : { ok: false, error: `${resendErr} | ${g.error}` }
 }
 
@@ -317,7 +379,8 @@ serve(async (req) => {
     if (!to) return json({ error: 'invalid email' }, 400)
     const kind: Kind = KINDS.includes(body.test_kind as Kind) ? body.test_kind as Kind : 'welcome'
     const done = Number(body.test_done ?? body.test_lessons ?? (kind === 'inactive' ? 3 : 0))
-    const mail = buildMail(kind, {
+    const tv = VARIANTS.includes(body.test_variant as Variant) ? body.test_variant as Variant : 'a'
+    const ctx = {
       name: body.test_name === undefined ? 'הילל' : String(body.test_name),
       male: isMale(String(body.test_gender || '')),
       why: whyKey(String(body.test_why || '')),
@@ -325,28 +388,35 @@ serve(async (req) => {
       study: String(body.test_study || ''),
       done,
       min: kind === 'welcome' ? FIRST_LESSON_MIN : undefined,
-    })
+    }
+    const mail = kind === 'buddy' ? buildBuddyMail(tv, ctx) : buildMail(kind, ctx)
     const unsub = await unsubLink(String(body.test_user_id || '00000000-0000-0000-0000-000000000000'))
     if (body.preview === true) {
       return json({ test: true, preview: true, kind, subject: mail.subject, text: buildText(mail, unsub, true) })
     }
-    const r = await sendEmail(to, '[בדיקה] ' + mail.subject, buildText(mail, unsub, true), buildHtml(mail, unsub, true), unsub)
+    const r = await sendEmail(to, '[בדיקה] ' + mail.subject, buildText(mail, unsub, true), buildHtml(mail, unsub, true), unsub, mail)
     return json({ test: true, kind, to, subject: mail.subject, ...r })
   }
 
   // Guard 2 — kill switch.
   const { data: s } = await db.from('learner_email_settings').select('*').eq('id', true).single()
-  if (!s?.enabled) return json({ skipped: 'disabled' })
+  // `enabled` runs the automatic kinds; `buddy_enabled` alone sends only the buddy rows.
+  if (!s?.enabled && !s?.buddy_enabled) return json({ skipped: 'disabled' })
+  const onlyKinds = s.enabled ? null : ['buddy']
 
   // Guard 3 — send window. Enqueue still runs, rows wait for morning.
-  const { data: enq, error: enqErr } = await db.rpc('learner_emails_enqueue')
-  if (enqErr) return json({ error: enqErr.message }, 500)
+  let enq: unknown = null
+  if (s.enabled) {
+    const { data, error: enqErr } = await db.rpc('learner_emails_enqueue')
+    if (enqErr) return json({ error: enqErr.message }, 500)
+    enq = data
+  }
   const hour = israelHour()
   if (hour < (s.send_hour_start ?? 9) || hour >= (s.send_hour_end ?? 20)) {
     return json({ enqueued: enq, skipped: 'outside_send_window', israel_hour: hour })
   }
 
-  const { data: rows, error } = await db.rpc('learner_emails_batch', { p_limit: BATCH_SIZE })
+  const { data: rows, error } = await db.rpc('learner_emails_batch', { p_limit: BATCH_SIZE, p_kinds: onlyKinds })
   if (error) return json({ error: error.message }, 500)
   if (!rows?.length) return json({ enqueued: enq, processed: 0 })
 
@@ -360,12 +430,12 @@ serve(async (req) => {
     const to = validEmail(String(row.email || ''))
     if (row.still_relevant !== true || !to || !KINDS.includes(kind)) {
       const reason = !to ? 'no_email' : !KINDS.includes(kind) ? 'unknown_kind'
-        : (kind === 'welcome' ? 'excluded' : 'not_relevant_anymore')
+        : (kind === 'welcome' ? 'excluded' : kind === 'buddy' ? 'joined_or_excluded' : 'not_relevant_anymore')
       if (!dryRun) await db.from('learner_emails').update({ status: 'skipped', skip_reason: reason }).eq('id', id)
       skipped++; log.push({ id, skipped: reason }); continue
     }
 
-    const mail = buildMail(kind, {
+    const ctx: Ctx = {
       name: firstName(String(row.full_name || '')),
       male: isMale(String(row.gender || '')),
       why: whyKey(String(row.why_nlp || '')),
@@ -373,11 +443,16 @@ serve(async (req) => {
       study: String(row.study_time || ''),
       done: Number(row.lessons_done || 0),
       min: kind === 'welcome' ? FIRST_LESSON_MIN : undefined,
-    })
+    }
+    if (kind === 'buddy' && !VARIANTS.includes(row.variant as Variant)) {
+      if (!dryRun) await db.from('learner_emails').update({ status: 'skipped', skip_reason: 'no_variant' }).eq('id', id)
+      skipped++; log.push({ id, skipped: 'no_variant' }); continue
+    }
+    const mail = kind === 'buddy' ? buildBuddyMail(row.variant as Variant, ctx) : buildMail(kind, ctx)
     if (dryRun) { log.push({ id, kind, subject: mail.subject }); continue }
 
     const unsub = await unsubLink(String(row.user_id))
-    const r = await sendEmail(to, mail.subject, buildText(mail, unsub, false), buildHtml(mail, unsub, false), unsub)
+    const r = await sendEmail(to, mail.subject, buildText(mail, unsub, false), buildHtml(mail, unsub, false), unsub, mail)
     if (r.ok) {
       await db.from('learner_emails').update({
         status: 'sent', sent_at: new Date().toISOString(),

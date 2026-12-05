@@ -286,16 +286,40 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle()
     const role = roleRow?.role
-    if (role !== 'paid_customer' && role !== 'admin') {
+    if (role === 'paid_customer' || role === 'admin') {
+      // --- Authorized: the full package, unchanged ---
+      return new Response(
+        JSON.stringify({ modules: MASTER_MODULES, techniques: TECHNIQUES_MODULES }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // --- Separate products (2026-12-02): a single slice, only if that product is active ---
+    // product_access rows are written by an admin / the payment flow only. Each product
+    // returns ONLY its own slice, so a practice-only buyer never receives the other IDs.
+    const { data: prodRows } = await supabaseAdmin
+      .from('product_access')
+      .select('product, expires_at, revoked_at')
+      .eq('user_id', user.id)
+    const now = Date.now()
+    const active = new Set(
+      (prodRows || [])
+        .filter((r: { revoked_at: string | null; expires_at: string | null }) =>
+          !r.revoked_at && (!r.expires_at || new Date(r.expires_at).getTime() > now))
+        .map((r: { product: string }) => r.product)
+    )
+    if (active.size === 0) {
       return new Response(
         JSON.stringify({ error: 'קורס המאסטר זמין לחברי הקורס בלבד 👑', paidOnly: true }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
-
-    // --- Authorized: return the full master modules payload ---
+    const modules = active.has('workshops')
+      ? MASTER_MODULES.filter((m: { isBonus?: boolean }) => m.isBonus === true)
+      : []
+    const techniques = active.has('practice') ? TECHNIQUES_MODULES : []
     return new Response(
-      JSON.stringify({ modules: MASTER_MODULES, techniques: TECHNIQUES_MODULES }),
+      JSON.stringify({ modules, techniques, products: Array.from(active) }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 

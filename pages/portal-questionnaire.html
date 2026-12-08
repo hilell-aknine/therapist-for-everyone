@@ -663,7 +663,7 @@
 
                 <div class="q-field" id="phone-field">
                     <label><span class="q-required">*</span> מספר טלפון</label>
-                    <input type="tel" name="phone" class="q-input" placeholder="050-1234567" required dir="ltr" pattern="^0[2-9]\d{7,8}$" inputmode="tel">
+                    <input type="tel" name="phone" class="q-input" placeholder="050-1234567" required dir="ltr" inputmode="tel">
                     <div class="q-error-msg">נא למלא מספר טלפון תקין</div>
                 </div>
 
@@ -801,6 +801,7 @@
 </div>
 
 <script src="../js/marketing-tools.js" defer></script>
+<script src="../js/phone-validation.js?v=1"></script>
 <script src="../js/supabase-client.js"></script>
 <script src="../js/study-day.js?v=1"></script>
 <script>
@@ -894,6 +895,18 @@
             }
         });
 
+        // בקשה 14: טלפון לא תקין חוסם את ההמשך. כשהשדה מוסתר (כבר יש טלפון
+        // בפרופיל מההרשמה) לא בודקים, כדי לא לתקוע לומד על שדה שהוא לא רואה.
+        const phoneEl = step.querySelector('input[name="phone"]');
+        const phoneField = document.getElementById('phone-field');
+        if (phoneEl && phoneEl.value.trim() && phoneField && phoneField.style.display !== 'none'
+            && window.PhoneValidation && !window.PhoneValidation.isValid(phoneEl.value)) {
+            valid = false;
+            phoneEl.classList.add('error');
+            const errMsg = phoneField.querySelector('.q-error-msg');
+            if (errMsg) { errMsg.textContent = window.PhoneValidation.message(); errMsg.classList.add('visible'); }
+        }
+
         // Required radio groups
         const radioGroups = new Set();
         step.querySelectorAll('input[type="radio"][required]').forEach(r => radioGroups.add(r.name));
@@ -929,7 +942,7 @@
         fd.forEach((val, key) => { data[key] = val; });
 
         return {
-            phone: data.phone || '',
+            phone: (window.PhoneValidation && window.PhoneValidation.validate(data.phone).normalized) || data.phone || '',
             gender: data.gender || '',
             birth_date: data.birthDate || '',
             how_found: data.howFound || '',

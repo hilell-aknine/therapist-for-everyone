@@ -626,7 +626,7 @@
                 </div>
                 <div class="form-group">
                     <label for="signup-phone">מספר טלפון</label>
-                    <input type="tel" id="signup-phone" name="phone" required placeholder="05X-XXXXXXX" autocomplete="tel" dir="ltr" inputmode="tel" pattern="^0[2-9]\d{7,8}$" title="מספר טלפון ישראלי תקין">
+                    <input type="tel" id="signup-phone" name="phone" required placeholder="05X-XXXXXXX" autocomplete="tel" dir="ltr" inputmode="tel">
                 </div>
                 <p class="hint">נשלח לך קישור אישור למייל — בלי סיסמה ✨</p>
                 <button type="submit" class="btn-primary" id="signup-btn">
@@ -657,6 +657,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/supabase-config.js"></script>
+<script src="../js/phone-validation.js?v=1"></script>
 <script src="../js/supabase-client.js"></script>
 <script>
     // ===== Tab Switching =====
@@ -828,9 +829,12 @@
         e.preventDefault();
         const fullName = document.getElementById('signup-name').value.trim();
         const email    = document.getElementById('signup-email').value.trim();
-        const phone    = document.getElementById('signup-phone').value.trim().replace(/[-\s]/g, '');
-        if (!fullName || !email || !phone) { showError('נא למלא את כל השדות'); return; }
-        if (!/^0[2-9]\d{7,8}$/.test(phone)) { showError('נא להזין מספר טלפון ישראלי תקין'); return; }
+        const phoneRaw = document.getElementById('signup-phone').value.trim();
+        if (!fullName || !email || !phoneRaw) { showError('נא למלא את כל השדות'); return; }
+        // בקשה 14: נייד ישראלי או מספר מחו"ל עם +. אותו כלל נבדק גם בשרת.
+        const phoneCheck = window.PhoneValidation.validate(phoneRaw);
+        if (!phoneCheck.valid) { showError(window.PhoneValidation.message()); document.getElementById('signup-phone').focus(); return; }
+        const phone = phoneCheck.normalized;
         document.getElementById('error-message').classList.remove('show');
         setLoading('signup-btn', 'signup-spinner', true, 'נרשם...', 'הרשמה לפורטל');
         try {

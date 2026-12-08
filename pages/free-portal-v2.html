@@ -1056,8 +1056,7 @@
             <label class="sg-label" for="reg-phone">מספר טלפון</label>
             <input class="sg-input" type="tel" id="reg-phone" name="phone"
                    required placeholder="05X-XXXXXXX" autocomplete="tel"
-                   dir="ltr" inputmode="tel" pattern="^0[2-9]\d{7,8}$"
-                   title="מספר טלפון ישראלי תקין">
+                   dir="ltr" inputmode="tel">
           </div>
 
           <div class="sg-field">
@@ -1136,6 +1135,7 @@
 
 </div><!-- /.fp-page -->
 
+<script src="../js/phone-validation.js?v=1"></script>
 <script src="../js/supabase-client.js"></script>
 <script src="../js/marketing-tools.js" defer></script>
 <script>
@@ -1221,13 +1221,17 @@
 
         const fullName = document.getElementById('reg-name').value.trim();
         const email    = document.getElementById('reg-email').value.trim();
-        const phone    = document.getElementById('reg-phone').value.trim().replace(/[-\s]/g, '');
+        const phoneRaw = document.getElementById('reg-phone').value.trim();
 
-        if (!fullName || !email || !phone) { showRegError('נא למלא את כל השדות'); return; }
-        if (!/^0[2-9]\d{7,8}$/.test(phone)) {
-            showRegError('נא להזין מספר טלפון ישראלי תקין (למשל: 0541234567)');
+        if (!fullName || !email || !phoneRaw) { showRegError('נא למלא את כל השדות'); return; }
+        // בקשה 14: נייד ישראלי או מספר מחו"ל עם +. אותו כלל נבדק גם בשרת.
+        const phoneCheck = window.PhoneValidation.validate(phoneRaw);
+        if (!phoneCheck.valid) {
+            showRegError(window.PhoneValidation.message());
+            document.getElementById('reg-phone').focus();
             return;
         }
+        const phone = phoneCheck.normalized;
         const turnstileToken = getTurnstileToken();
         if (!turnstileToken) { showRegError('נא לאמת שאתה לא רובוט'); return; }
 

@@ -1960,7 +1960,9 @@
      .view-master-sales — so the headline was painting seconds late and became
      the LCP element. The hash already tells us where we are, so paint it now
      and let the auth check catch up. Anything private stays gated as before. */
-  if (location.hash === '#master-sales') document.body.classList.add('view-master-sales');
+  // 08.12.2026: the sales page moved to its own page (/master). Old links to
+  // #master-sales go there, keeping ?from= and utm tags for the counter.
+  if (location.hash === '#master-sales') location.replace('/master' + location.search);
   /* Same reasoning for the micro-lesson feed: it is public, and it is often the
      first thing a visitor ever loads, so paint the view before the auth check. */
   /* ?view=feed is the redirect-safe twin of #feed. A fragment never reaches the server,
@@ -4800,7 +4802,7 @@
         <span class="lms-sb-item__icon"><i class="fa-solid fa-handshake"></i></span>
         <span class="lms-sb-item__label">תוכנית השותפים</span>
       </a>
-      <a class="lms-sb-item" href="#master-sales" data-nav="master-sales" id="sbMasterSalesItem" style="${masterSalesUnlocked() ? '' : 'display:none;'}">
+      <a class="lms-sb-item" href="/master?from=sidebar" target="_blank" rel="noopener" data-nav="master-sales" id="sbMasterSalesItem" style="${masterSalesUnlocked() ? '' : 'display:none;'}">
         <span class="lms-sb-item__icon"><i class="fa-solid fa-crown" style="color:var(--accent-gold-hover);"></i></span>
         <span class="lms-sb-item__label">תוכנית המאסטרים שלנו</span>
         <span class="lms-sb-item__badge" style="background:rgba(212,175,55,.2);color:var(--accent-gold-hover);">מבצע</span>
@@ -7409,6 +7411,17 @@
   // ===== Master SALES view (upsell landing page — open to all portal members) =====
   // source: who opened it — 'sidebar', 'popup_<id>', 'back_forward', or the landing source.
   function showMasterSalesView(skipPush, source){
+    // 08.12.2026 (Ram, zoom 07.12): the sales page is its own page at /master, a link
+    // that can be sent. Every road from inside the portal (sidebar, card, popups)
+    // opens it in a new tab and passes the road as ?from= so master_sales_events
+    // still shows where the view came from (page_sidebar, page_popup_training_cta...).
+    const _from = String(source || 'portal').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30) || 'portal';
+    const _url = '/master?from=' + _from;
+    if (skipPush){ location.replace('/master' + location.search); return; }
+    const _w = window.open(_url, '_blank');
+    if (_w) { try { _w.opener = null; } catch(_){} }
+    else location.href = _url;
+    return;
     const wasOpen = document.body.classList.contains('view-master-sales');
     document.body.classList.remove('view-player', 'view-ambassador', 'view-master', 'view-master-sales', 'view-buddy', 'view-feed');
     document.body.classList.add('view-master-sales');

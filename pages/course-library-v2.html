@@ -2925,10 +2925,17 @@
     <div class="lmsmp-kicker"><i class="fa-solid fa-crown"></i> מילה מרם</div>
     <h2 id="lmsMasterPitchTitle" class="lmsmp-h">רגע לפני שמתחילים</h2>
     <p class="lmsmp-text">הפרקטישנר המלא פתוח לכם כאן בחינם. למי שרוצה להעמיק יש את ה-<bdi>MASTER</bdi>. עשרה מפגשים מוקלטים עם חוברות עבודה, שתי סדנאות וכלי התרגול. ולמי שרוצה, יש גם מסלול עם מבחן הסמכה אצלי.</p>
-    <div class="lmsmp-offer">
+    <div class="lmsmp-offer" id="lmsMpRegular">
       <div class="lmsmp-offer-top">מחיר מלא <s>6,200 ש״ח</s></div>
       <div class="lmsmp-price"><small>מ-</small>2,170 <small>ש״ח</small></div>
       <div class="lmsmp-bonus"><i class="fa-solid fa-credit-card"></i> 2,970 ש״ח עם מבחן הסמכה · עד 4 תשלומים</div>
+    </div>
+    <!-- 08.12.2026: one-time offer for new registrants, 72h from account creation (same rule as /master). -->
+    <div class="lmsmp-offer" id="lmsMpOffer" hidden>
+      <div class="lmsmp-offer-top">הצעה חד פעמית לנרשמים חדשים · 300 ש״ח הנחה</div>
+      <div class="lmsmp-price"><small>מ-</small>1,870 <small>ש״ח</small> <s style="font-size:.5em;opacity:.6">2,170</s></div>
+      <div class="lmsmp-bonus"><i class="fa-solid fa-credit-card"></i> 2,670 ש״ח עם מבחן הסמכה (במקום 2,970) · עד 4 תשלומים</div>
+      <div class="lmsmp-bonus"><i class="fa-regular fa-clock"></i> בתוקף 72 שעות מההרשמה, עד <span id="lmsMpOfferEnd"></span></div>
     </div>
     <button type="button" class="lmsmp-cta" onclick="masterPitchCta()"><i class="fa-solid fa-crown"></i> לפרטים על המאסטר</button>
     <button type="button" class="lmsmp-link" onclick="closeMasterPitch()">אולי בפעם אחרת</button>
@@ -3415,6 +3422,18 @@
   // ===== master_welcome_pitch (first-registration Master offer) helpers =====
   function showMasterPitch(){
     const m = document.getElementById('lmsMasterPitchModal');
+    // One-time offer block only inside the 72h window after the account was created.
+    try {
+      const created = window._masterPitchCreatedAt ? Date.parse(window._masterPitchCreatedAt) : 0;
+      const end = created + 72 * 3600e3;
+      const on = created && Date.now() < end;
+      const o = document.getElementById('lmsMpOffer'), r = document.getElementById('lmsMpRegular');
+      if (o && r){ o.hidden = !on; r.hidden = !!on; }
+      if (on){
+        const d = new Date(end), el = document.getElementById('lmsMpOfferEnd');
+        if (el) el.textContent = d.toLocaleDateString('he-IL', { weekday:'long', day:'numeric', month:'numeric' }) + ' בשעה ' + d.toLocaleTimeString('he-IL', { hour:'2-digit', minute:'2-digit' });
+      }
+    } catch(_){}
     if (m) m.hidden = false;
     // Once ever: mark as seen the moment it's shown (not only on dismiss).
     try { if (window._masterPitchSeenKey) localStorage.setItem(window._masterPitchSeenKey, '1'); } catch(_){}
@@ -7338,6 +7357,7 @@
         const seenKey = 'lms_master_pitch_seen_' + user.id;
         if (isFreeRole && isNewReg && !localStorage.getItem(seenKey)){
           window._masterPitchSeenKey = seenKey;
+          window._masterPitchCreatedAt = user.created_at;
           setTimeout(() => { try { window.PopupManager && window.PopupManager.request('master_welcome_pitch'); } catch(_){} }, 10000);
         }
       } catch(_){}
@@ -7459,7 +7479,7 @@
   // amount paid (2,970 = with the certification exam, 2,170 = without).
   const MASTER_TIERS = {
     cert:  { url: 'https://secure.cardcom.solutions/EA/EA5/44agzp2bBEuvortaZzUs5w/PaymentSP', price: 2970 }, // page 8
-    basic: { url: '', price: 2170 },  // ⬅ new Cardcom page (2,170). Empty = "coming soon" toast.
+    basic: { url: 'https://secure.cardcom.solutions/EA/EA5/FEWyQEqbkUbF4VD18Mz4g/PaymentSP', price: 2170 },  // page 9
   };
   const MASTER_CHECKOUT_URL = MASTER_TIERS.cert.url;  // kept for any caller without a tier
   let MASTER_PRICE_ILS = MASTER_TIERS.cert.price;

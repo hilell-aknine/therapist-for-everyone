@@ -64,6 +64,17 @@
   }
 
   var sb = window.supabaseClient;
+  // 08.12.2026: log the purchase against the source and page variant the buyer clicked from
+  // on /master (same browser). The server only accepts it after a buy click from this
+  // browser in the last 2 days, once a day. Our own test purchases are skipped.
+  try {
+    var last = JSON.parse(localStorage.getItem('ms_last_checkout') || 'null');
+    var vis = localStorage.getItem('ms_visitor_id');
+    if (sb && last && vis && localStorage.getItem('ms_internal') !== '1' && Date.now() - last.at < 2 * 864e5) {
+      sb.rpc('log_master_sales_event', { p_event: 'purchase', p_source: last.src, p_visitor: vis, p_utm: null, p_referrer: null, p_variant: last.variant })
+        .then(function(){ try { localStorage.removeItem('ms_last_checkout'); } catch(e){} }, function(){});
+    }
+  } catch (e) {}
   if (!sb) { goBtn.hidden = false; setStatus('התשלום התקבל. כנסו לפורטל.', true); return; }
 
   var s = (await sb.auth.getSession()).data.session;

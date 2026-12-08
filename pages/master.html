@@ -2,6 +2,25 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>
+/* 08.12.2026 · visitor segment, decided before first paint (no network, no flicker).
+   ms-seg-ad : arrived from a paid ad (utm facebook/instagram/meta, paid medium, or from=ad*)
+   ms-offer  : the ad one-time offer (300 ILS off both tiers) is active for this device,
+               72h from the FIRST ad visit. Only when both offer checkout URLs exist, or with
+               ?offer_preview=1 for QA. Both variants live in the HTML; CSS shows one. */
+window.MS_OFFER = { hours: 72, cert: { url: '', price: 2670 }, basic: { url: '', price: 1870 } };
+(function(){try{
+  var q=new URLSearchParams(location.search), d=document.documentElement, now=Date.now();
+  var s=(q.get('utm_source')||'').toLowerCase(), m=(q.get('utm_medium')||'').toLowerCase(), f=(q.get('from')||'').toLowerCase();
+  var isAd=/^(facebook|fb|instagram|ig|meta)$/.test(s)||/^(paid|cpc|paid_social|paidsocial)$/.test(m)||/^ad/.test(f);
+  var preview=q.get('offer_preview')==='1', O=window.MS_OFFER, live=!!(O.cert.url&&O.basic.url), K='ms_ad_offer_start';
+  var st=0; try{ st=+localStorage.getItem(K)||0; }catch(e){}
+  if(isAd&&live&&!st){ st=now; try{ localStorage.setItem(K,String(now)); }catch(e){} }
+  var active=(live&&st&&now-st<O.hours*3600e3)||preview;
+  if(isAd||active) d.classList.add('ms-seg-ad');
+  if(active){ d.classList.add('ms-offer'); window.MS_OFFER_END=(preview&&!st?now:st)+O.hours*3600e3; }
+}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>קורס NLP MASTER עם רם אלוס · בית המטפלים</title>
 <meta name="description" content="קורס NLP MASTER המלא של רם אלוס: 10 מפגשים מוקלטים, סדנאות, הפרקטישנר המלא וכלי תרגול. עם אפשרות למבחן הסמכה. עד 4 תשלומים.">
@@ -272,25 +291,34 @@
   .ms-vid figcaption{ margin-top:.45rem; font-size:.82rem; color:rgba(255,255,255,.7); text-align:center; }
   .ms-vid figcaption strong{ color:var(--accent-gold-hover,#D4AF37); }
   @media (max-width:560px){ .ms-testi{ flex-direction:column; text-align:center; } .ms-testi__who{ justify-content:center; } .ms-vids{ grid-template-columns:1fr; max-width:340px; margin-inline:auto; } }
+  .v-ad, .v-offer{ display:none !important; }
+  .ms-seg-ad .v-ad{ display:revert !important; }
+  .ms-seg-ad .v-def{ display:none !important; }
+  .ms-offer .v-offer{ display:revert !important; }
+  .ms-offer .v-reg{ display:none !important; }
+  .ms-seg-ad .lms-ms-hero__h .v-ad, .lms-ms-hero__h .v-def{ display:inline; }
+  .ms-offer-bar{ margin:1rem auto .2rem; max-width:620px; padding:.7rem 1rem; border-radius:12px; background:rgba(255,138,0,.12); border:1px solid rgba(255,138,0,.55); color:#fff; font-size:.95rem; line-height:1.6; text-align:center; }
+  .ms-offer-bar b{ color:#FFB25C; }
+  .ms-offer-was{ color:rgba(255,255,255,.6); font-size:.88rem; text-decoration:line-through; text-decoration-color:rgba(255,120,120,.7); margin-top:-.2rem; }
 </style>
 </head>
 <body>
-<header class="mp-top">
-  <a class="mp-brand" href="/"><i class="fa-solid fa-crown"></i>בית המטפלים</a>
-  <a class="mp-login" href="course-library-v2.html">כבר לומדים איתנו? לכניסה</a>
-</header>
 <main class="lms-master-sales" id="masterSalesView">
         <section class="lms-master-section lms-ms-hero">
           <div class="lms-ms-badge">תוכנית ההכשרה המלאה · מאסטר, פרקטישנר וכלי תרגול, עם אפשרות להסמכה</div>
           <h2 class="lms-ms-hero__h">
-            אתה כבר יודע <bdi>NLP</bdi>.<br>
-            <span class="lms-ms-hero__gold">עכשיו הגיע הזמן להעמיק.</span>
+            <span class="v-def">אתה כבר יודע <bdi>NLP</bdi>.<br>
+            <span class="lms-ms-hero__gold">עכשיו הגיע הזמן להעמיק.</span></span>
+            <span class="v-ad">אתה יודע מה צריך לעשות.<br>
+            <span class="lms-ms-hero__gold">אז למה זה לא קורה?</span></span>
           </h2>
-          <p class="lms-ms-hero__sub">הפרקטישנר נתן לך כלים <span class="lms-ms-u">להתנהגות</span>. המאסטר מלמד לעבוד עם מה שמנהל אותה: <span class="lms-ms-u">אמונות, ערכים וזהות</span>.</p>
+          <p class="lms-ms-hero__sub v-ad">תוכנית <bdi>NLP MASTER</bdi> עם רם אלוס: ללמוד לזהות את <span class="lms-ms-u">האמונות, הערכים והזהות</span> שמחזירים אותך לאותו דפוס, ולעבוד איתם.</p>
+          <p class="lms-ms-hero__sub v-def">הפרקטישנר נתן לך כלים <span class="lms-ms-u">להתנהגות</span>. המאסטר מלמד לעבוד עם מה שמנהל אותה: <span class="lms-ms-u">אמונות, ערכים וזהות</span>.</p>
           <!-- Facade, not an iframe. A YouTube embed pulls ~800KB of player code
                before the visitor has seen anything, and on mobile that alone put
                this page's LCP at 4s. We show the thumbnail (~15KB) and load the
                real player only when someone actually wants to watch. -->
+          <div class="ms-offer-bar v-offer"><b>הצעה חד פעמית למי שהגיע אלינו עכשיו:</b> 300 ₪ הנחה על שני המסלולים. בתוקף 72 שעות מהכניסה הראשונה שלך, עד <span data-offer-end>…</span>.</div>
           <div class="lms-ms-video lms-ms-video--live">
             <button type="button" class="yt-facade" data-yt="Kktx3L-3uqs"
                     aria-label="נגן: סרטון מבוא · קורס NLP MASTER, רם אלוס">
@@ -307,18 +335,19 @@
         <section class="lms-master-section lms-ms-price">
           <div style="font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:.6rem;">קורס <bdi>NLP MASTER</bdi> עם רם אלוס</div>
           <div class="lms-ms-price__old">מחיר מלא: 6,200 ₪</div>
+          <div class="ms-offer-bar v-offer">300 ₪ הנחה חד פעמית, בתוקף עד <span data-offer-end>…</span></div>
           <div class="lms-ms-tiers">
             <div class="lms-ms-tier lms-ms-tier--cert">
               <span class="lms-ms-tier__tag">המסלול המלא</span>
               <div class="lms-ms-tier__name">עם מבחן הסמכה</div>
-              <div class="lms-ms-price__now">2,970 <small>₪</small></div>
+              <div class="lms-ms-price__now v-reg">2,970 <small>₪</small></div><div class="lms-ms-price__now v-offer">2,670 <small>₪</small></div><div class="ms-offer-was v-offer">במקום 2,970 ₪</div>
               <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
               <div class="lms-ms-tier__note">כל התוכן, ועוד אפשרות לגשת למבחן מול רם. במידה שמתאימים, מקבלים תעודה.</div>
               <a href="#" data-cta="master-checkout" data-tier="cert" class="lms-ms-cta">למסלול עם הסמכה ←</a>
             </div>
             <div class="lms-ms-tier">
               <div class="lms-ms-tier__name">בלי מבחן הסמכה</div>
-              <div class="lms-ms-price__now">2,170 <small>₪</small></div>
+              <div class="lms-ms-price__now v-reg">2,170 <small>₪</small></div><div class="lms-ms-price__now v-offer">1,870 <small>₪</small></div><div class="ms-offer-was v-offer">במקום 2,170 ₪</div>
               <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
               <div class="lms-ms-tier__note">כל התוכן: המאסטר, הסדנאות, הפרקטישנר וכלי התרגול. בלי מבחן ובלי תעודה.</div>
               <a href="#" data-cta="master-checkout" data-tier="basic" class="lms-ms-cta lms-ms-cta--ghost">למסלול בלי הסמכה ←</a>
@@ -336,7 +365,8 @@
         </section>
 
         <section class="lms-master-section lms-ms-copy">
-          <p class="lms-ms-lead">אתה מכיר טכניקות.<br>אתה יודע שאפשר לשנות דפוסי חשיבה. אולי אפילו הצלחת ליישם כמה כלים בחיים שלך.</p>
+          <p class="lms-ms-lead v-def">אתה מכיר טכניקות.<br>אתה יודע שאפשר לשנות דפוסי חשיבה. אולי אפילו הצלחת ליישם כמה כלים בחיים שלך.</p>
+          <p class="lms-ms-lead v-ad">אולי קראת ספרים, ראית סרטונים, הלכת לסדנה.<br>אתה יודע שאפשר לשנות דפוסי חשיבה. אולי אפילו הצלחת לשנות משהו לכמה שבועות.</p>
           <p>אבל יש רגעים שבהם משהו עדיין מחזיר אותך לאחור.</p>
           <p>אתה יודע שאתה צריך לפעול, ודוחה.<br>אתה רוצה להציב גבול, ושוב מוותר.<br>אתה רוצה להיחשף, להתקדם, להעז. אבל קול קטן בראש שואל:</p>
           <div class="lms-ms-voices"><span>"אולי אני לא מספיק טוב?"</span><span>"מה יחשבו עליי?"</span><span>"מי אני בכלל שאעשה את זה?"</span></div>
@@ -347,7 +377,8 @@
 
         <section class="lms-master-section lms-ms-copy">
           <h2><i class="fa-solid fa-arrow-down-wide-short"></i>לא עוד טכניקה. עבודה עמוקה יותר.</h2>
-          <p>בפרקטישנר למדת לעבוד עם סביבה, התנהגות ומיומנויות.<br>אבל מה קורה כשהבעיה עמוקה יותר?</p>
+          <p class="v-def">בפרקטישנר למדת לעבוד עם סביבה, התנהגות ומיומנויות.<br>אבל מה קורה כשהבעיה עמוקה יותר?</p>
+          <p class="v-ad">רוב הכלים לשינוי עובדים על ההתנהגות: מה עושים, מתי ואיך. בשלב הבסיסי של ה-<bdi>NLP</bdi> (קורס הפרקטישנר, שכלול בחבילה) לומדים בדיוק את זה.<br>אבל מה קורה כשהבעיה עמוקה יותר?</p>
           <ul class="lms-ms-deeper">
             <li>כשאתה לא רק דוחה משימה, אלא מאמין שאתה אדם דחיין?</li>
             <li>כשאתה לא רק חושש לדבר מול אנשים, אלא מאמין שאתה לא מסוג האנשים שמסוגלים לעמוד על במה?</li>
@@ -539,18 +570,19 @@
           <h2 class="lms-ms-hero__h" style="font-size:1.6rem;">עכשיו תורך להעמיק</h2>
           <p class="lms-ms-hero__sub" style="margin-bottom:1rem;">אם הגעת עד לכאן, כנראה שאתה כבר מבין ש-<bdi>NLP MASTER</bdi> הוא לא רק עוד אוסף של סרטונים. זאת הזדמנות להמשיך את הדרך שהתחלת, להכיר רבדים נוספים של ה-<bdi>NLP</bdi>, וללמוד תהליכים וכלים שאפשר לחזור אליהם גם הרבה אחרי הצפייה הראשונה.<br><b>ועכשיו נשאר לבחור איך אתה רוצה להצטרף.</b></p>
           <div class="lms-ms-price__old">מחיר מלא: 6,200 ₪</div>
+          <div class="ms-offer-bar v-offer">300 ₪ הנחה חד פעמית, בתוקף עד <span data-offer-end>…</span></div>
           <div class="lms-ms-tiers">
             <div class="lms-ms-tier lms-ms-tier--cert">
               <span class="lms-ms-tier__tag">המסלול המלא</span>
               <div class="lms-ms-tier__name">עם מבחן הסמכה</div>
-              <div class="lms-ms-price__now">2,970 <small>₪</small></div>
+              <div class="lms-ms-price__now v-reg">2,970 <small>₪</small></div><div class="lms-ms-price__now v-offer">2,670 <small>₪</small></div><div class="ms-offer-was v-offer">במקום 2,970 ₪</div>
               <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
               <div class="lms-ms-tier__note">כל התוכן, ועוד אפשרות לגשת למבחן מול רם. במידה שמתאימים, מקבלים תעודה.</div>
               <a href="#" data-cta="master-checkout" data-tier="cert" class="lms-ms-cta">למסלול עם הסמכה ←</a>
             </div>
             <div class="lms-ms-tier">
               <div class="lms-ms-tier__name">בלי מבחן הסמכה</div>
-              <div class="lms-ms-price__now">2,170 <small>₪</small></div>
+              <div class="lms-ms-price__now v-reg">2,170 <small>₪</small></div><div class="lms-ms-price__now v-offer">1,870 <small>₪</small></div><div class="ms-offer-was v-offer">במקום 2,170 ₪</div>
               <div class="lms-ms-payments">אפשר עד 4 תשלומים</div>
               <div class="lms-ms-tier__note">כל התוכן: המאסטר, הסדנאות, הפרקטישנר וכלי התרגול. בלי מבחן ובלי תעודה.</div>
               <a href="#" data-cta="master-checkout" data-tier="basic" class="lms-ms-cta lms-ms-cta--ghost">למסלול בלי הסמכה ←</a>
@@ -582,7 +614,7 @@
         <!-- Sticky mobile buy bar (mobile + master-sales view only) -->
         <div class="lms-ms-stickybar" id="masterStickyBar">
           <div class="lms-ms-stickybar__info">
-            <span class="lms-ms-stickybar__now">מ-2,170 ₪</span>
+            <span class="lms-ms-stickybar__now"><span class="v-reg">מ-2,170 ₪</span><span class="v-offer">מ-1,870 ₪</span></span>
             <span class="lms-ms-stickybar__old">6,200 ₪</span>
           </div>
           <a href="#" class="lms-ms-stickybar__cta" id="masterStickyCta">להצטרפות למאסטר ←</a>
@@ -634,7 +666,7 @@
     } catch(_){}
     return 'page_direct';
   }
-  const SRC = source();
+  const SRC = source() + (document.documentElement.classList.contains('ms-offer') ? '_offer' : (document.documentElement.classList.contains('ms-seg-ad') ? '_ad' : ''));
   async function logEvent(event){
     try {
       const c = client(); if (!c) return;
@@ -667,9 +699,16 @@
     ]);
   }
 
+  const OFFER_ON = document.documentElement.classList.contains('ms-offer');
+  if (OFFER_ON && window.MS_OFFER_END){
+    const end = new Date(window.MS_OFFER_END);
+    const txt = end.toLocaleDateString('he-IL', { weekday:'long', day:'numeric', month:'numeric' }) + ' בשעה ' + end.toLocaleTimeString('he-IL', { hour:'2-digit', minute:'2-digit' });
+    document.querySelectorAll('[data-offer-end]').forEach(el => { el.textContent = txt; });
+  }
   async function checkout(tier){
-    const t = MASTER_TIERS[tier] || MASTER_TIERS.cert;
-    if (!t.url){ toast('עמוד הרכישה למסלול הזה ייפתח בקרוב'); return; }
+    const base = MASTER_TIERS[tier] || MASTER_TIERS.cert;
+    const t = OFFER_ON ? ((window.MS_OFFER || {})[tier] || base) : base;
+    if (!t.url){ toast(OFFER_ON ? 'עמוד הרכישה של ההצעה ייפתח בקרוב' : 'עמוד הרכישה למסלול הזה ייפתח בקרוב'); return; }
     await Promise.all([
       (async () => { try { await trackCheckout(t.price); } catch(_){} })(),
       Promise.race([logEvent('checkout_click'), new Promise(r => setTimeout(r, 800))])

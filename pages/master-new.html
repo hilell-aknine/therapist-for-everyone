@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<script>
+/* 08.12.2026 · visitor segment, decided before first paint (no network, no flicker).
+   ms-seg-ad : arrived from a paid ad (utm facebook/instagram/meta, paid medium, or from=ad*).
+               Changes only the headline and opening, for people who do not know NLP.
+   ms-offer  : the one-time offer for NEW PORTAL REGISTRANTS (Ram, zoom 07.12: ad -> free
+               signup -> one-time offer). 300 ILS off both tiers, for 72h from the moment the
+               account was created. Read synchronously from the signed-in Supabase session in
+               localStorage, so it follows the person across devices once they sign in, and
+               nobody gets it just by landing here from an ad. Only when both offer checkout
+               URLs exist, or with ?offer_preview=1 for QA. Both variants live in the HTML. */
+window.MS_OFFER = { hours: 72, cert: { url: 'https://secure.cardcom.solutions/EA/EA5/gbP6P4HIEeuEfIJrkdQ/PaymentSP', price: 2670 }, basic: { url: 'https://secure.cardcom.solutions/EA/EA5/QajaqaJvyEeDKYDA8KXPA/PaymentSP', price: 1870 } }; // pages 10, 11
+(function(){try{
+  var q=new URLSearchParams(location.search), d=document.documentElement, now=Date.now(), O=window.MS_OFFER;
+  var s=(q.get('utm_source')||'').toLowerCase(), m=(q.get('utm_medium')||'').toLowerCase(), f=(q.get('from')||'').toLowerCase();
+  var isAd=/^(facebook|fb|instagram|ig|meta)$/.test(s)||/^(paid|cpc|paid_social|paidsocial)$/.test(m)||/^ad/.test(f);
+  var preview=q.get('offer_preview')==='1', live=!!(O.cert.url&&O.basic.url), created=0;
+  try{
+    var raw=localStorage.getItem('sb-eimcudmlfjlyxjyrdcgc-auth-token');
+    var u=raw&&JSON.parse(raw); u=u&&(u.user||(u.currentSession&&u.currentSession.user));
+    created=u&&u.created_at?Date.parse(u.created_at):0;
+  }catch(e){}
+  var end=created?created+O.hours*3600e3:0;
+  var active=(live&&created&&now<end)||preview;
+  if(isAd) d.classList.add('ms-seg-ad');
+  if(active){ d.classList.add('ms-offer'); window.MS_OFFER_END=(created&&now<end)?end:now+O.hours*3600e3; }
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>קורס NLP MASTER עם רם אלוס · בית המטפלים</title>
+<meta name="description" content="קורס NLP MASTER המלא של רם אלוס: 10 מפגשים מוקלטים, סדנאות, הפרקטישנר המלא וכלי תרגול. עם אפשרות למבחן הסמכה. עד 4 תשלומים.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="קורס NLP MASTER עם רם אלוס">
+<meta property="og:description" content="התוכנית המלאה: מאסטר, פרקטישנר, סדנאות וכלי תרגול, עם אפשרות להסמכה.">
+<meta property="og:image" content="https://www.therapist-home.com/assets/master-sales/intro-poster.webp">
+<meta property="og:url" content="https://www.therapist-home.com/master">
+<link rel="canonical" href="https://www.therapist-home.com/master">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon-180.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nDrXyi0A.woff2">
+<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+<!-- Standalone copy of the in-portal sales view (#master-sales in course-library-v2.html),
+     built 07.12.2026 so the offer has a link anyone can open and share (Ram, zoom 07.12).
+     Copy and prices must stay in step with that view. Served at /master (vercel.json). -->
+<style>
+  @font-face{ /* Rubik · hebrew (08.12.2026, Hillel: Rubik + Rubik Bold everywhere) */
+    font-family:'Rubik'; font-style:normal; font-weight:400 800; font-display:swap;
+    src:url(https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nDrXyi0A.woff2) format('woff2');
+    unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+  }
+  @font-face{ /* Rubik · latin */
+    font-family:'Rubik'; font-style:normal; font-weight:400 800; font-display:swap;
+    src:url(https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nBrXw.woff2) format('woff2');
+    unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  :root{
+    /* Color */
+    --bg-primary: #0E2A2B;
+    --bg-surface: #103638;
+    --bg-elevated: #14464A;
+    --accent-gold: #E9B949;
+    --accent-gold-hover: #F2C766;
+    --accent-gold-deep: #B8941F;
+    --text-primary: #F4F1EA;
+    --text-muted: #B7C4C2;
+    --text-on-gold: #1A1205;
+    /* Light-surface text (for white announcement/stats cards) — AAA contrast */
+    --text-on-light-strong: #0F3D3E;
+    --text-on-light-body: #1A2D33;
+    --text-on-light-muted: #4A5959;
+    --success: #4ADE80;
+    --warning: #FBBF24;
+    --border-subtle: rgba(255,255,255,0.08);
+
+    /* Spacing — 8pt grid */
+    --space-1:4px; --space-2:8px; --space-3:12px;
+    --space-4:16px; --space-6:24px; --space-8:32px; --space-12:48px;
+
+    /* Radius */
+    --radius-sm:8px; --radius-md:12px; --radius-lg:20px; --radius-pill:999px;
+
+    /* Elevation */
+    --shadow-sm:0 2px 6px rgba(0,0,0,.15);
+    --shadow-md:0 8px 24px rgba(0,0,0,.25);
+
+    /* Type */
+    --fs-xs:12px; --fs-sm:14px; --fs-base:16px; --fs-lg:18px;
+    --fs-xl:22px; --fs-2xl:28px; --fs-3xl:36px;
+    /* Type families — Frank Ruhl Libre לכותרות תצוגה, Heebo לגוף/UI */
+    --font-display:'Rubik',sans-serif;
+
+    /* Motion */
+    --ease-out:cubic-bezier(.2,.8,.2,1);
+    --dur-fast:150ms; --dur-base:240ms;
+    /* Motion-pass tokens (2026-06-23) — premium easing + duration scale */
+    --ease-standard: cubic-bezier(.2,0,0,1);
+    --ease-decelerate: cubic-bezier(.16,1,.3,1);
+    --ease-accelerate: cubic-bezier(.4,0,1,1);
+    --ease-emphasis: cubic-bezier(.34,1.4,.5,1);
+    --ease-anticipate: cubic-bezier(.5,-0.35,.7,.45);
+    --dur-1:.12s; --dur-2:.2s; --dur-3:.32s; --dur-4:.5s; --dur-5:.7s; --stagger:60ms;
+
+    /* Legacy aliases — תאימות לאחור עד החלפה מלאה בכל ה-style block */
+    --petrol-deep: var(--bg-primary);
+    --petrol-bg: var(--bg-surface);
+    --petrol-mid: var(--bg-elevated);
+    --gold: var(--accent-gold);
+    --gold-light: var(--accent-gold-hover);
+    --frost: var(--text-primary);
+  }
+
+  /* Global focus-visible — keyboard nav indicator */
+  *:focus-visible{
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  /* Stronger reduced-motion support */
+  *{box-sizing:border-box;}
+  html{direction:rtl;}
+  html,body{margin:0;padding:0;color:#fff;font-family:'Rubik',sans-serif;min-height:100vh;overflow-x:clip;}
+  body{background:radial-gradient(1200px 600px at 80% -10%, rgba(233,185,73,.10), transparent 60%), linear-gradient(180deg,#0E2A2B 0%, #0A2224 100%); background-attachment:fixed;}
+  .mp-top{display:flex; align-items:center; justify-content:space-between; gap:1rem; max-width:820px; margin:0 auto; padding:1rem 1rem .25rem;}
+  .mp-brand{color:#fff; text-decoration:none; font-family:'Rubik',sans-serif; font-weight:800; font-size:1.15rem;}
+  .mp-brand i{color:var(--accent-gold-hover); margin-inline-end:.35rem;}
+  .mp-login{color:rgba(255,255,255,.72); font-size:.85rem; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.3);}
+  .mp-login:hover{color:#fff;}
+  .lms-master-sales{display:flex; flex-direction:column; gap:1.5rem; width:100%; max-width:820px; margin:0 auto; padding:1rem 1rem 3rem; container-type:inline-size;}
+  .lms-ms-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:.9rem; }
+  .lms-ms-topic{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.10); border-top:3px solid var(--accent-gold-hover,#D4AF37); border-radius:14px; padding:1rem 1.1rem; }
+  .lms-ms-topic h4{ margin:0 0 .35rem 0; color:var(--accent-gold-hover,#D4AF37); font-size:.98rem; }
+  .lms-ms-topic p{ margin:0; font-size:.86rem; line-height:1.7; color:rgba(255,255,255,.78); }
+  .lms-ms-price{ text-align:center; border-top:3px solid var(--accent-gold-hover,#D4AF37); }
+  .lms-ms-price__old{ color:rgba(255,255,255,.55); font-size:1.05rem; text-decoration:line-through; text-decoration-color:rgba(255,120,120,.7); text-decoration-thickness:2px; }
+  .lms-ms-discount{ display:inline-block; background:linear-gradient(135deg,#F2C766,#D4AF37); color:#1a1208; font-weight:800; font-size:.9rem; padding:.28rem 1rem; border-radius:999px; margin:.35rem 0 .15rem; }
+  .lms-ms-price__now{ font-size:3.1rem; font-weight:800; color:var(--accent-gold-hover,#D4AF37); line-height:1.05; margin:.2rem 0; }
+  .lms-ms-price__now small{ font-size:1.1rem; font-weight:700; color:rgba(255,255,255,.7); }
+  /* 03.12.2026 (Ram + Hillel): two tiers of the same product. 2,970 with the
+     certification exam, 2,170 without. Up to 4 payments in both. */
+  .lms-ms-tiers{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1rem; margin:.9rem 0 .4rem; text-align:center; }
+  .lms-ms-tier{ border:1px solid rgba(255,255,255,.2); border-radius:18px; padding:1.2rem 1rem 1.1rem; background:rgba(255,255,255,.04); display:flex; flex-direction:column; align-items:center; gap:.25rem; }
+  .lms-ms-tier--cert{ border:2px solid #D4AF37; background:rgba(212,175,55,.09); }
+  .lms-ms-tier__tag{ display:inline-block; background:linear-gradient(135deg,#F2C766,#D4AF37); color:#1a1208; font-weight:800; font-size:.8rem; padding:.2rem .85rem; border-radius:999px; margin-bottom:.2rem; }
+  .lms-ms-tier__name{ font-weight:800; color:#fff; font-size:1.12rem; }
+  .lms-ms-tier__note{ color:rgba(255,255,255,.84); font-size:.92rem; line-height:1.6; flex:1; }
+  .lms-ms-tier .lms-ms-cta{ margin-top:.7rem; padding:.85rem 1.6rem; font-size:1rem; }
+  .lms-ms-tier .lms-ms-cta--ghost{ background:transparent; color:#fff; border:2px solid rgba(255,255,255,.65); box-shadow:none; }
+  .lms-ms-tier .lms-ms-cta--ghost:hover{ background:rgba(255,255,255,.1); box-shadow:none; }
+  .lms-ms-incl{ list-style:none; padding:0; margin:0; display:grid; gap:.55rem; color:rgba(255,255,255,.92); font-size:.98rem; line-height:1.6; }
+  .lms-ms-incl li{ display:flex; align-items:flex-start; gap:.55rem; }
+  .lms-ms-incl i{ color:var(--accent-gold-hover,#D4AF37); margin-top:.3rem; flex:0 0 auto; }
+  .lms-ms-incl__pay{ margin-top:1rem; font-weight:800; color:var(--accent-gold-hover,#D4AF37); font-size:1.05rem; }
+  .lms-ms-payments{ font-size:.95rem; font-weight:700; color:rgba(255,255,255,.82); margin:-.1rem 0 .5rem; }
+  .lms-ms-cta{ display:inline-block; margin-top:1.1rem; background:#FF8A00; color:#1a1208; font-weight:900; padding:1rem 2.6rem; border-radius:999px; text-decoration:none; font-size:1.12rem; box-shadow:0 12px 26px rgba(255,138,0,.38); transition:transform .15s ease, box-shadow .15s ease, background .15s ease; }
+  .lms-ms-cta:hover{ background:#ef7f00; transform:translateY(-2px); box-shadow:0 16px 32px rgba(255,138,0,.46); }
+  .lms-ms-cta:active{ transform:translateY(0); }
+  .lms-ms-reassure{ display:flex; flex-wrap:wrap; gap:.3rem .9rem; justify-content:center; margin-top:.75rem; font-size:.82rem; color:rgba(255,255,255,.62); }
+  .lms-ms-reassure span{ display:inline-flex; align-items:center; gap:.3rem; }
+  .lms-ms-reassure i{ color:var(--accent-gold-hover,#D4AF37); font-size:.78rem; }
+  .lms-ms-consent{ display:flex; align-items:flex-start; gap:.4rem; justify-content:center; max-width:430px; margin:.85rem auto 0; padding:.35rem .6rem; border-radius:10px; background:transparent; border:1px solid transparent; text-align:start; transition:border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+  .lms-ms-consent input[type="checkbox"]{ flex:0 0 auto; width:16px; height:16px; margin-top:.15rem; accent-color:var(--gold); cursor:pointer; }
+  .lms-ms-consent label{ color:rgba(232,241,242,.6); font-size:.8rem; font-weight:500; line-height:1.5; cursor:pointer; }
+  .lms-ms-consent a{ color:var(--accent-gold-hover,#D4AF37); font-weight:700; text-decoration:underline; }
+  .lms-ms-consent.lms-ms-consent--flash{ border-color:var(--accent-gold-hover,#D4AF37); background:rgba(212,175,55,.06); box-shadow:0 0 0 3px rgba(212,175,55,.28); }
+  .lms-ms-stickybar{ display:none; }
+  .lms-ms-u{ text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px; text-decoration-color:currentColor; }
+  .lms-ms-letter p{ line-height:1.9; color:rgba(255,255,255,.86); }
+  .lms-ms-letter__portrait{ width:100%; max-width:320px; aspect-ratio:3/4; object-fit:cover; object-position:center 18%; border-radius:14px; margin:0 auto 1.1rem; display:block; border:1px solid rgba(255,255,255,.14); box-shadow:0 10px 26px rgba(0,0,0,.35); }
+  .lms-ms-gallery{ display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; }
+  .lms-ms-gallery figure{ margin:0; }
+  .lms-ms-gallery img{ width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:14px; display:block; border:1px solid rgba(255,255,255,.12); box-shadow:0 8px 20px rgba(0,0,0,.3); }
+  .lms-ms-gallery figcaption{ margin-top:.5rem; font-size:.8rem; color:rgba(255,255,255,.72); text-align:center; }
+  @media (max-width:560px){
+    .lms-ms-gallery{ grid-template-columns:1fr; max-width:340px; margin-inline:auto; }
+    /* Landscape photos (Ram+Tony 1600x999) were cropped to 4:5 — people got cut out.
+       On mobile each photo keeps its natural aspect so everyone is fully visible. */
+    .lms-ms-gallery img{ aspect-ratio:auto; }
+  }
+  .lms-master-section{ background: linear-gradient(180deg, rgba(8,32,38,.62), rgba(6,22,28,.52)); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border:1px solid rgba(255,255,255,.10); border-radius:18px; padding:1.4rem 1.5rem; box-shadow: 0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08); }
+  .lms-master-section h2{ margin:0 0 1rem 0; font-family:'Rubik',sans-serif; font-size:1.2rem; color:#fff; display:flex; align-items:center; gap:.5rem; }
+  .lms-master-section h2 i{ color:var(--accent-gold-hover); }
+  /* ===== Master-sales Hero (fix: base h2 is display:flex for icon titles; hero must be block) ===== */
+  .lms-master-section .lms-ms-hero__h{ display:block !important; margin:.2rem auto 1rem; font-size:2rem; }
+  .lms-ms-hero{ text-align:center; }
+  .lms-ms-badge{ display:inline-block; background:rgba(233,185,73,.12); color:var(--accent-gold-hover); border:1px solid rgba(233,185,73,.45); font-weight:800; padding:.45rem 1.15rem; border-radius:999px; font-size:.85rem; margin-bottom:1rem; line-height:1.4; max-width:100%; }
+  .lms-ms-hero__h{ color:#fff; font-family:'Rubik',sans-serif; font-size:2rem; line-height:1.45; margin:.2rem auto; max-width:24ch; text-wrap:balance; font-weight:800; }
+  .lms-ms-hero__gold{ color:var(--accent-gold-hover,#D4AF37); white-space:nowrap; }
+  .lms-ms-hero__sub{ color:rgba(255,255,255,.9); max-width:620px; margin:.8rem auto 0; font-size:1.1rem; line-height:1.6; }
+  .lms-ms-video{ margin:1.6rem auto 0; max-width:680px; aspect-ratio:16/9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.5rem; background:rgba(0,0,0,.28); border:1px dashed rgba(255,255,255,.22); border-radius:16px; color:rgba(255,255,255,.85); }
+  .lms-ms-video i{ font-size:3rem; color:var(--accent-gold-hover,#D4AF37); }
+  .lms-ms-video__s{ font-size:.82rem; color:rgba(255,255,255,.55); }
+  .lms-ms-video--live{ padding:0 !important; border:none !important; background:#000; overflow:hidden; display:block; }
+  .lms-ms-video--live iframe{ width:100%; height:100%; border:0; display:block; border-radius:16px; }
+
+  /* Click-to-play facade — looks like the player, costs a thumbnail. */
+  .yt-facade{ position:relative; width:100%; height:100%; padding:0; border:0; border-radius:16px;
+    overflow:hidden; cursor:pointer; display:block; background:#000; }
+  .yt-facade__thumb{ width:100%; height:100%; object-fit:cover; display:block;
+    transition:transform .35s ease, filter .35s ease; }
+  /* Only the 4:3 fallback needs cropping — it carries black bars. */
+  .yt-facade__thumb--crop{ transform:scale(1.35); }
+  .yt-facade:hover .yt-facade__thumb{ transform:scale(1.03); filter:brightness(1.06); }
+  .yt-facade:hover .yt-facade__thumb--crop{ transform:scale(1.4); }
+  .yt-facade__play{ position:absolute; inset:50% auto auto 50%; translate:-50% -50%;
+    width:68px; height:48px; border-radius:12px; background:rgba(212,175,55,.94);
+    box-shadow:0 8px 26px rgba(0,0,0,.45); transition:transform .2s ease, background .2s ease; }
+  .yt-facade__play::after{ content:''; position:absolute; inset:50% auto auto 50%; translate:-40% -50%;
+    border-style:solid; border-width:11px 0 11px 18px; border-color:transparent transparent transparent #1a1208; }
+  .yt-facade:hover .yt-facade__play{ transform:scale(1.08); background:#D4AF37; }
+  .yt-facade:focus-visible{ outline:3px solid #fff; outline-offset:3px; }
+  @container (max-width:560px){
+    .lms-master-section{ padding:1.15rem 1.1rem; border-radius:16px; }
+    .lms-master-section .lms-ms-hero__h{ font-size:1.5rem; line-height:1.4; max-width:18ch; }
+    .lms-ms-hero__sub{ font-size:1rem; }
+    .lms-ms-price__now{ font-size:2.1rem !important; }
+    .lms-ms-cta{ display:block !important; width:100%; padding:1rem !important; font-size:1.05rem; text-align:center; box-sizing:border-box; }
+    .lms-ms-grid{ grid-template-columns:1fr !important; }
+    .lms-ms-letter__portrait{ float:none !important; display:block; margin:0 auto 1rem !important; }
+  }
+  @media (max-width:560px){
+    .lms-master-section .lms-ms-hero__h{ font-size:1.5rem; }
+    .lms-ms-price__now{ font-size:2.1rem !important; }
+    .lms-ms-cta{ display:block !important; width:100%; box-sizing:border-box; text-align:center; }
+    .lms-ms-grid{ grid-template-columns:1fr !important; }
+  }
+  .mp-foot{max-width:820px; margin:0 auto; padding:0 1rem 2.5rem; text-align:center; font-size:.8rem; color:rgba(255,255,255,.5);}
+  .mp-foot a{color:rgba(255,255,255,.65); margin:0 .5rem;}
+  @media (max-width:760px){
+    .mp-top{padding:.75rem 1rem 0;}
+    .lms-master-sales{gap:.8rem; padding-top:.5rem; padding-bottom:110px;}
+    .lms-ms-hero .lms-ms-badge{margin-bottom:.55rem; font-size:.76rem; padding:.38rem .85rem;}
+    .lms-master-section .lms-ms-hero__h{font-size:1.4rem; line-height:1.35; margin:.25rem auto .5rem;}
+    .lms-ms-hero__sub{margin:.35rem auto 0; font-size:.95rem;}
+    .lms-ms-video{margin-top:.9rem;}
+    .lms-ms-stickybar{
+      display:flex; position:fixed; inset-inline:0; inset-block-end:0; z-index:9000;
+      align-items:center; justify-content:space-between; gap:.8rem;
+      padding:.65rem 1rem calc(.65rem + env(safe-area-inset-bottom));
+      background:rgba(6,24,30,.97); backdrop-filter:blur(12px) saturate(180%); -webkit-backdrop-filter:blur(12px) saturate(180%);
+      border-top:1px solid rgba(212,175,55,.4); box-shadow:0 -8px 24px rgba(0,0,0,.45);
+    }
+    .lms-ms-stickybar__info{display:flex; flex-direction:column; line-height:1.15;}
+    .lms-ms-stickybar__now{font-size:1.25rem; font-weight:800; color:var(--accent-gold-hover,#D4AF37);}
+    .lms-ms-stickybar__old{font-size:.78rem; color:rgba(255,255,255,.5); text-decoration:line-through;}
+    .lms-ms-stickybar__cta{flex:0 0 auto; background:#FF8A00; color:#1a1208; font-weight:900; padding:.8rem 1.5rem; border-radius:999px; text-decoration:none; font-size:1rem; white-space:nowrap; box-shadow:0 8px 20px rgba(255,138,0,.4);}
+  }
+  .lms-ms-copy p{ line-height:1.9; color:rgba(255,255,255,.86); margin:0 0 .85rem; }
+  .lms-ms-copy p:last-child{ margin-bottom:0; }
+  .lms-ms-lead{ font-size:1.12rem; font-weight:700; color:#fff !important; }
+  .lms-ms-h3{ font-family:'Rubik',sans-serif; color:var(--accent-gold-hover,#D4AF37); font-size:1.08rem; margin:1.3rem 0 .7rem; }
+  .lms-ms-voices{ display:flex; flex-direction:column; gap:.45rem; margin:.2rem 0 1rem; padding-inline-start:1rem; border-inline-start:3px solid rgba(212,175,55,.55); }
+  .lms-ms-voices span{ font-family:'Rubik',sans-serif; font-size:1.15rem; color:#fff; font-weight:500; }
+  .lms-ms-deeper{ list-style:none; padding:0; margin:.4rem 0 1rem; display:flex; flex-direction:column; gap:.55rem; }
+  .lms-ms-deeper li{ position:relative; padding-inline-start:1.4rem; line-height:1.75; color:rgba(255,255,255,.9); }
+  .lms-ms-deeper li::before{ content:''; position:absolute; inset-inline-start:0; top:.7em; width:8px; height:8px; border-radius:50%; background:var(--accent-gold-hover,#D4AF37); }
+  .lms-ms-deeper--no li::before{ background:rgba(255,255,255,.35); }
+  .lms-ms-note{ margin-top:1rem; padding:.9rem 1rem; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); color:rgba(255,255,255,.8); font-size:.93rem; line-height:1.75; }
+  .lms-ms-quote{ margin:0 0 .9rem; padding:.9rem 1.1rem; border-radius:14px; background:rgba(212,175,55,.07); border-inline-start:3px solid var(--accent-gold-hover,#D4AF37); color:#fff; line-height:1.75; font-size:1.02rem; }
+  .lms-ms-quote cite{ display:block; margin-top:.4rem; font-style:normal; font-size:.85rem; color:rgba(255,255,255,.6); }
+  .lms-ms-small{ font-size:.82rem !important; color:rgba(255,255,255,.55) !important; }
+  .lms-ms-faq details{ border-top:1px solid rgba(255,255,255,.1); padding:.8rem 0; }
+  .lms-ms-faq details:first-of-type{ border-top:0; }
+  .lms-ms-faq summary{ cursor:pointer; font-weight:700; color:#fff; line-height:1.6; }
+  .lms-ms-faq details p{ margin:.55rem 0 0; }
+  .lms-ms-letter__portrait{ float:inline-start; max-width:240px; margin:0 0 .8rem 1.2rem !important; }
+  .lms-ms-letter::after{ content:''; display:block; clear:both; }
+  .lms-ms-gallery{ grid-template-columns:repeat(2,1fr); }
+  .lms-ms-gallery__wide{ grid-column:1 / -1; }
+  .lms-ms-gallery .lms-ms-gallery__wide img{ aspect-ratio:auto; }
+  @media (max-width:560px){ .lms-ms-letter__portrait{ float:none; max-width:300px; margin:0 auto 1rem !important; } }
+  .ms-testi{ display:flex; align-items:center; gap:1.1rem; margin:0 auto; width:100%; max-width:720px; padding:1.1rem 1.3rem; border-radius:18px; background:rgba(4,22,27,.55); border:1px solid rgba(212,175,55,.28); box-sizing:border-box; }
+  .ms-testi__img{ width:72px; height:72px; border-radius:50%; object-fit:cover; flex-shrink:0; border:2px solid var(--accent-gold-hover,#D4AF37); box-shadow:0 0 0 4px rgba(212,175,55,.15); }
+  .ms-testi__quote{ margin:0 0 .45rem; font-family:'Rubik',sans-serif; font-size:1.05rem; line-height:1.6; color:#fff; }
+  .ms-testi__who{ display:flex; flex-wrap:wrap; gap:.1rem .6rem; align-items:baseline; font-size:.85rem; }
+  .ms-testi__who strong{ color:var(--accent-gold-hover,#D4AF37); }
+  .ms-testi__who span{ color:rgba(255,255,255,.6); }
+  .ms-testi__ig{ display:inline-flex; align-items:center; gap:.3rem; color:rgba(255,255,255,.75); text-decoration:none; font-size:.8rem; border-bottom:1px dotted rgba(212,175,55,.5); }
+  .lms-ms-copy .ms-testi{ margin-top:1rem; background:rgba(212,175,55,.06); }
+  .ms-vids{ display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; margin:.4rem 0 .4rem; }
+  .ms-vid{ margin:0; }
+  .ms-vid video{ width:100%; height:auto; aspect-ratio:4/5; border-radius:14px; background:#000; display:block; border:1px solid rgba(255,255,255,.12); }
+  .ms-vid figcaption{ margin-top:.45rem; font-size:.82rem; color:rgba(255,255,255,.7); text-align:center; }
+  .ms-vid figcaption strong{ color:var(--accent-gold-hover,#D4AF37); }
+  @media (max-width:560px){ .ms-testi{ flex-direction:column; text-align:center; } .ms-testi__who{ justify-content:center; } .ms-vids{ grid-template-columns:1fr; max-width:340px; margin-inline:auto; } }
+  .v-ad, .v-offer{ display:none !important; }
+  .ms-seg-ad .v-ad{ display:revert !important; }
+  .ms-seg-ad .v-def{ display:none !important; }
+  .ms-offer .v-offer{ display:revert !important; }
+  .ms-offer .v-reg{ display:none !important; }
+  .ms-seg-ad .lms-ms-hero__h .v-ad, .lms-ms-hero__h .v-def{ display:inline; }
+  .ms-offer-bar{ margin:1rem auto .2rem; max-width:620px; padding:.7rem 1rem; border-radius:12px; background:rgba(255,138,0,.12); border:1px solid rgba(255,138,0,.55); color:#fff; font-size:.95rem; line-height:1.6; text-align:center; }
+  .ms-offer-bar b{ color:#FFB25C; }
+  .ms-offer-was{ color:rgba(255,255,255,.6); font-size:.88rem; text-decoration:line-through; text-decoration-color:rgba(255,120,120,.7); margin-top:-.2rem; }
+  .ms-jump-wrap{ text-align:center; margin-top:1.1rem; }
+  .ms-jump{ display:inline-block; padding:.75rem 1.6rem; border-radius:999px; background:#FF8A00; color:#1a1208; font-weight:900; text-decoration:none; box-shadow:0 8px 20px rgba(255,138,0,.35); }
+  .ms-jump:hover{ filter:brightness(1.06); }
+  html{ scroll-behavior:smooth; }
+  .lms-ms-consent--top{ margin:.4rem auto 1rem !important; max-width:520px; padding:.6rem .9rem !important; border:1px solid rgba(212,175,55,.45) !important; background:rgba(212,175,55,.08) !important; }
+  .lms-ms-consent--top label{ font-size:.95rem !important; color:#fff !important; }
+  .lms-ms-consent--top input[type="checkbox"]{ width:20px !important; height:20px !important; }
+  .ms-proof{ list-style:none; padding:0; margin:1.2rem auto 0; display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; max-width:680px; }
+  .ms-proof li{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:.6rem .4rem; text-align:center; }
+  .ms-proof b{ display:block; font-size:1.5rem; color:var(--accent-gold-hover,#D4AF37); font-family:'Rubik',sans-serif; }
+  .ms-proof span{ display:block; font-size:.78rem; color:rgba(255,255,255,.75); line-height:1.35; }
+  @media (max-width:560px){ .ms-proof{ grid-template-columns:repeat(2,1fr); } }
+  .ms-mini-quote{ margin:.2rem auto .9rem; max-width:560px; font-family:'Rubik',sans-serif; color:#fff; font-size:1rem; line-height:1.6; }
+  .ms-mini-quote span{ display:block; font-family:'Rubik',sans-serif; font-size:.8rem; color:rgba(255,255,255,.6); margin-top:.2rem; }
+  .lms-ms-hero__h bdi, .lms-master-section h2 bdi, .lms-ms-topic h4 bdi{ font-family:'Rubik',sans-serif; font-weight:800; }
+  /* ===== Mindvalley-structure layout (08.12.2026) ===== */
+  .lms-master-sales{ max-width:920px !important; }
+  .mv-hero{ display:grid; grid-template-columns:1.15fr .85fr; gap:1.6rem; align-items:center; padding:2.2rem 1.6rem; border-radius:22px;
+    background:radial-gradient(ellipse at 85% 10%, rgba(212,175,55,.16), transparent 55%), linear-gradient(160deg, rgba(8,40,48,.9), rgba(4,22,27,.95));
+    border:1px solid rgba(255,255,255,.1); box-shadow:0 14px 34px rgba(0,0,0,.35); }
+  .mv-hero__h{ text-align:start !important; margin:0 0 .8rem !important; max-width:none !important; font-size:2.3rem !important; line-height:1.25 !important; }
+  .mv-hero__sub{ color:rgba(255,255,255,.88); font-size:1.12rem; line-height:1.7; margin:0 0 1.1rem; }
+  .mv-chips{ list-style:none; padding:0; margin:0 0 1.3rem; display:flex; flex-wrap:wrap; gap:.5rem; }
+  .mv-chips li{ display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .8rem; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); font-size:.88rem; color:#fff; }
+  .mv-chips i{ color:var(--accent-gold-hover,#D4AF37); }
+  .mv-hero__cta{ font-size:1.05rem; padding:.9rem 2rem !important; }
+  .mv-hero .ms-offer-bar{ margin:0 0 1rem; text-align:start; }
+  .mv-hero__img img{ width:100%; aspect-ratio:4/5; object-fit:cover; object-position:center 15%; border-radius:18px; display:block; border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 30px rgba(0,0,0,.4); }
+  .mv-letter .mv-to{ font-size:1.25rem; font-weight:700; color:var(--accent-gold-hover,#D4AF37) !important; margin-bottom:.8rem; }
+  .mv-qs{ list-style:none; padding:0; margin:0 0 1rem; display:flex; flex-direction:column; gap:.55rem; }
+  .mv-qs li{ padding:.7rem 1rem; border-radius:12px; background:rgba(255,255,255,.05); border-inline-start:3px solid var(--accent-gold-hover,#D4AF37); color:#fff; font-size:1.05rem; line-height:1.6; }
+  .mv-stats{ list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3,1fr); gap:.8rem; }
+  .mv-stats li{ text-align:center; padding:1.1rem .6rem; border-radius:16px; background:rgba(255,255,255,.04); border:1px solid rgba(212,175,55,.25); }
+  .mv-stats b{ display:block; font-size:2rem; font-weight:800; color:var(--accent-gold-hover,#D4AF37); }
+  .mv-stats span{ font-size:.85rem; color:rgba(255,255,255,.75); line-height:1.4; }
+  .mv-part{ border:1px solid rgba(255,255,255,.12); border-radius:16px; margin:.7rem 0; background:rgba(255,255,255,.03); overflow:hidden; }
+  .mv-part summary{ cursor:pointer; list-style:none; display:flex; align-items:center; gap:.8rem; padding:1rem 1.1rem; }
+  .mv-part summary::-webkit-details-marker{ display:none; }
+  .mv-part summary::after{ content:'+'; margin-inline-start:auto; font-size:1.4rem; color:var(--accent-gold-hover,#D4AF37); }
+  .mv-part[open] summary::after{ content:'−'; }
+  .mv-part__n{ flex:0 0 auto; font-size:.78rem; font-weight:700; padding:.2rem .6rem; border-radius:999px; background:rgba(212,175,55,.18); color:var(--accent-gold-hover,#D4AF37); }
+  .mv-part__t{ font-weight:800; font-size:1.12rem; color:#fff; }
+  .mv-part__m{ font-size:.82rem; color:rgba(255,255,255,.55); }
+  .mv-lessons{ margin:0; padding:0 1.1rem 1rem 1.1rem; padding-inline-start:2.4rem; color:rgba(255,255,255,.86); line-height:1.7; }
+  .mv-lessons li{ margin-bottom:.55rem; }
+  .mv-lessons b{ color:#fff; }
+  .mv-bonus{ display:grid; grid-template-columns:repeat(2,1fr); gap:.8rem; }
+  .mv-bonus__i{ padding:1rem 1.1rem; border-radius:16px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); }
+  .mv-bonus__i h4{ margin:.4rem 0 .3rem; color:#fff; font-size:1.05rem; }
+  .mv-bonus__i p{ margin:0 !important; font-size:.92rem; }
+  .mv-bonus__tag{ font-size:.72rem; font-weight:700; padding:.15rem .55rem; border-radius:999px; background:rgba(47,133,146,.35); color:#bfe9ef; }
+  .mv-teacher__grid{ display:grid; grid-template-columns:.9fr 1.1fr; gap:1.2rem; align-items:start; margin-bottom:1rem; }
+  .mv-teacher__grid img{ width:100%; border-radius:16px; display:block; border:1px solid rgba(255,255,255,.12); }
+  .mv-creds{ list-style:none; padding:0; margin:0 0 1rem; display:grid; grid-template-columns:repeat(2,1fr); gap:.6rem; }
+  .mv-creds li{ display:flex; gap:.6rem; align-items:flex-start; padding:.7rem .9rem; border-radius:12px; background:rgba(255,255,255,.04); color:rgba(255,255,255,.88); font-size:.93rem; line-height:1.5; }
+  .mv-creds i{ color:var(--accent-gold-hover,#D4AF37); margin-top:.2rem; }
+  .mv-teacher .lms-ms-gallery{ grid-template-columns:repeat(2,1fr); }
+  .mv-stories{ display:grid; grid-template-columns:repeat(2,1fr); gap:.9rem; margin-bottom:1rem; }
+  .mv-story{ padding:1.1rem 1.2rem; border-radius:16px; background:rgba(212,175,55,.06); border:1px solid rgba(212,175,55,.25); display:flex; flex-direction:column; }
+  .mv-story h3{ margin:0 0 .5rem; font-size:1.08rem; line-height:1.45; color:#fff; font-weight:800; }
+  .mv-story p{ margin:0 0 .9rem !important; font-size:.93rem; flex:1; }
+  .mv-story__who{ display:flex; align-items:center; gap:.6rem; }
+  .mv-story__who img, .mv-story__av{ width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid var(--accent-gold-hover,#D4AF37); flex:0 0 auto; }
+  .mv-story__av{ display:inline-flex; align-items:center; justify-content:center; font-weight:800; color:#1a1208; background:var(--accent-gold-hover,#D4AF37); }
+  .mv-story__who span{ display:flex; flex-direction:column; font-size:.8rem; color:rgba(255,255,255,.6); }
+  .mv-story__who b{ color:#fff; font-size:.92rem; }
+  .mv-risk{ display:grid; grid-template-columns:repeat(2,1fr); gap:.8rem; }
+  .mv-risk__i{ display:flex; gap:.8rem; align-items:flex-start; padding:1rem 1.1rem; border-radius:16px; background:rgba(47,133,146,.14); border:1px solid rgba(47,133,146,.45); }
+  .mv-risk__i i{ font-size:1.4rem; color:#8fdbe6; margin-top:.15rem; }
+  .mv-risk__i b{ display:block; color:#fff; margin-bottom:.2rem; }
+  .mv-risk__i span{ font-size:.9rem; color:rgba(255,255,255,.8); line-height:1.6; }
+  .mv-risk__i a{ color:var(--accent-gold-hover,#D4AF37); font-weight:700; }
+  .mv-incl{ list-style:none; padding:0; margin:.4rem auto 1rem; max-width:560px; display:grid; gap:.45rem; text-align:start; }
+  .mv-incl li{ display:flex; gap:.55rem; color:rgba(255,255,255,.88); font-size:.95rem; }
+  .mv-incl i{ color:var(--accent-gold-hover,#D4AF37); margin-top:.25rem; }
+  .mv-steps{ list-style:none; counter-reset:s; padding:0; margin:0; display:grid; grid-template-columns:repeat(3,1fr); gap:.8rem; }
+  .mv-steps li{ counter-increment:s; padding:1rem; border-radius:16px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); }
+  .mv-steps li::before{ content:counter(s); display:inline-flex; width:32px; height:32px; border-radius:50%; align-items:center; justify-content:center; background:var(--accent-gold-hover,#D4AF37); color:#1a1208; font-weight:800; margin-bottom:.5rem; }
+  .mv-steps b{ display:block; color:#fff; margin-bottom:.2rem; }
+  .mv-steps span{ font-size:.9rem; color:rgba(255,255,255,.78); }
+  @media (max-width:760px){
+    .mv-hero{ grid-template-columns:1fr; padding:1.4rem 1.1rem; gap:1rem; }
+    .mv-hero__img{ order:-1; }
+    .mv-hero__img img{ aspect-ratio:16/10; object-position:center 20%; }
+    .mv-hero__h{ font-size:1.7rem !important; }
+    .mv-stats, .mv-bonus, .mv-teacher__grid, .mv-creds, .mv-stories, .mv-risk, .mv-steps{ grid-template-columns:1fr; }
+    .mv-stats{ grid-template-columns:repeat(3,1fr); }
+    .mv-stats b{ font-size:1.4rem; }
+    .mv-stats span{ font-size:.72rem; }
+  }
+</style>
+</head>
+<body>
+<main class="lms-master-sales" id="masterSalesView">
+        <!-- 1 · HERO (Mindvalley structure, 08.12.2026) -->
+        <section class="mv-hero">
+          <div class="mv-hero__text">
+            <h1 class="lms-ms-hero__h mv-hero__h">
+              <span class="v-def">אתה כבר יודע <bdi>NLP</bdi>.<br>
+              <span class="lms-ms-hero__gold">עכשיו הגיע הזמן להעמיק.</span></span>
+              <span class="v-ad">אתה יודע מה צריך לעשות.<br>
+              <span class="lms-ms-hero__gold">אז למה זה לא קורה?</span></span>
+            </h1>
+            <p class="mv-hero__sub v-def">יש דפוסים שחוזרים אצלך שוב ושוב.<br>במאסטר תלמד להבין מה עומד מאחוריהם, ואיך לעבוד איתם.</p>
+            <p class="mv-hero__sub v-ad">קורס עם רם אלוס שמלמד להבין מה באמת עוצר אותך, ואיך לעבוד עם זה.</p>
+            <ul class="mv-chips">
+              <li><i class="fa-regular fa-clock"></i>34 שעות של לימוד</li>
+              <li><i class="fa-solid fa-bolt"></i>גישה מיידית</li>
+              <li><i class="fa-solid fa-person-walking"></i>בקצב שלך</li>
+            </ul>
+            <div class="ms-offer-bar v-offer"><b>הצעה חד פעמית לנרשמים חדשים:</b> 300 ₪ הנחה על שני המסלולים. בתוקף 72 שעות מההרשמה שלך לפורטל, עד <span data-offer-end>…</span>.</div>
+            <a class="ms-jump mv-hero__cta" href="#ms-plans">להצטרפות לתוכנית</a>
+          </div>
+          <div class="mv-hero__img"><img src="../assets/master-sales/ram-stage-solo.jpg" alt="רם אלוס מרצה על הבמה" width="900" height="1600" fetchpriority="high"></div>
+        </section>
+
+        <!-- 2 · PERSONAL OPENING -->
+        <section class="lms-master-section lms-ms-copy mv-letter">
+          <p class="mv-to">למי שלמד <bdi>NLP</bdi>, ומרגיש שמשהו עדיין מחזיר אותו לאחור:</p>
+          <ul class="mv-qs">
+            <li>אתה יודע שאתה צריך לפעול, ובכל זאת דוחה?</li>
+            <li>אתה רוצה להציב גבול, ושוב מוותר?</li>
+            <li>אתה רוצה להיחשף ולהתקדם, אבל קול קטן שואל "מי אני בכלל שאעשה את זה?"</li>
+          </ul>
+          <p>קראת. למדת. ניסית. ובכל זאת, אותם דפוסים חוזרים.</p>
+          <p>היום אפשר לשאול בינה מלאכותית איך מפסיקים לדחות דברים ולקבל תשובה מצוינת תוך עשר שניות. אפשר למצוא ביוטיוב כמעט כל טכניקת <bdi>NLP</bdi>. גם אנחנו נתנו את כל קורס הפרקטישנר בחינם.</p>
+          <p class="lms-ms-lead">אבל רוב האנשים לא תקועים בגלל שחסר להם מידע. מה שחסר זה להבין מה מניע אותם ומה חוסם אותם.</p>
+          <p>בינה מלאכותית יודעת להסביר מה זו אמונה מגבילה. היא לא יודעת איזו אמונה יושבת אצלך, מתי היא נוצרה, ולמה היא עדיין מנהלת את ההחלטות שלך. את זה לומדים ב-<bdi>NLP MASTER</bdi>.</p>
+        </section>
+
+        <!-- 3 · NUMBERS -->
+        <ul class="mv-stats">
+          <li><b dir="ltr">350+</b><span>מטפלים הוכשרו בבית הספר של רם</span></li>
+          <li><b dir="ltr">900+</b><span>לומדים בפורטל של בית המטפלים</span></li>
+          <li><b>10</b><span>מפגשי מאסטר מוקלטים</span></li>
+        </ul>
+
+        <!-- 4 · THE METHOD -->
+        <section class="lms-master-section lms-ms-copy">
+          <h2><i class="fa-solid fa-arrow-down-wide-short"></i>לא עוד טכניקה. שכבה עמוקה יותר.</h2>
+          <p class="v-def">בפרקטישנר למדת לעבוד עם סביבה, התנהגות ומיומנויות. זה בסיס חשוב. אבל מה קורה כשהבעיה עמוקה יותר?</p>
+          <p class="v-ad">רוב הכלים לשינוי עובדים על ההתנהגות: מה עושים, מתי ואיך. בשלב הבסיסי של ה-<bdi>NLP</bdi> (קורס הפרקטישנר, שכלול בחבילה) לומדים בדיוק את זה. אבל מה קורה כשהבעיה עמוקה יותר?</p>
+          <ul class="lms-ms-deeper">
+            <li>כשאתה לא רק דוחה משימה, אלא מאמין שאתה אדם דחיין?</li>
+            <li>כשאתה לא רק חושש לדבר מול אנשים, אלא מאמין שאתה לא מסוג האנשים שעומדים על במה?</li>
+            <li>כשאתה לא רק מתקשה להתמיד, אלא כבר הפכת את זה לחלק מהסיפור שלך על עצמך?</li>
+          </ul>
+          <p>במאסטר מעמיקים לארבעה רבדים שנמצאים מתחת להתנהגות:</p>
+          <div class="lms-ms-grid">
+            <div class="lms-ms-topic"><h4>אמונות</h4><p>מה אני חושב שנכון על עצמי ועל העולם?</p></div>
+            <div class="lms-ms-topic"><h4>ערכים</h4><p>מה באמת חשוב לי, ומה מניע את הבחירות שלי?</p></div>
+            <div class="lms-ms-topic"><h4>זהות</h4><p>מי אני תופס את עצמי כאדם?</p></div>
+            <div class="lms-ms-topic"><h4>חזון</h4><p>לאן אני רוצה לקחת את החיים שלי?</p></div>
+          </div>
+          <p class="lms-ms-lead" style="margin-top:1rem;">במקום לשאול רק "איך אני משנה את ההתנהגות שלי?", לומדים לשאול "מה גורם לי לפעול דווקא כך?"</p>
+        </section>
+
+        <!-- 5 · CURRICULUM (3 parts, accordion) -->
+        <section class="lms-master-section lms-ms-copy">
+          <h2><i class="fa-solid fa-layer-group"></i>תוכנית הלימודים</h2>
+          <p>10 מפגשים שרם העביר בכיתה אמיתית, עם הסברים, הדגמות על משתתפים, תרגילים ושיתופים. 77 פרקים, כ-34 שעות. מחולקים לשלושה חלקים:</p>
+          <details class="mv-part" open>
+            <summary><span class="mv-part__n">חלק 1</span><span class="mv-part__t">מה מנהל אותך</span><span class="mv-part__m">מפגשים 1-3</span></summary>
+            <ol class="mv-lessons" start="1">
+              <li><b>רמות לוגיות, חזון ואמונות.</b> איך אמונות נוצרות, עבודה עם חזון ומטרות, ותשאול סיבובי שמגיע לשורש.</li>
+              <li><b>ערכים ומה באמת מניע אותנו.</b> לחלץ ערכים, לדרג אותם, ולהבין את ההבדל בין ערך שהוא מטרה לערך שהוא אמצעי.</li>
+              <li><b>טראומה, טראנס וסוגסטיה.</b> רגרסיה ועבודה עם הילד הפנימי, ככלי לימודי ולא כהבטחה לטיפול או לריפוי.</li>
+            </ol>
+          </details>
+          <details class="mv-part">
+            <summary><span class="mv-part__n">חלק 2</span><span class="mv-part__t">לשחרר את מה שתקוע</span><span class="mv-part__m">מפגשים 4-7</span></summary>
+            <ol class="mv-lessons" start="4">
+              <li><b>עבודה בקליניקה, דיקנס וציר הזמן.</b> מסגרת לתהליך שלם, אינדוקציה של דייב אלמן ומודלינג.</li>
+              <li><b>המסרים שמאחורי הרגשות.</b> הפרשנות שאנחנו נותנים למצבים, חמש שאלות לפחד ודמיון מודרך.</li>
+              <li><b>קבלת החלטות ומודלינג.</b> מודל <bdi>TOTE</bdi> ושש שאלות שעוזרות להבין איך אנשים מגיעים לתוצאות.</li>
+              <li><b>שחרור כעסים וטינה.</b> ההבדל בין כעס לטינה, וארבעה שלבים לעבודה עם סליחה.</li>
+            </ol>
+          </details>
+          <details class="mv-part">
+            <summary><span class="mv-part__n">חלק 3</span><span class="mv-part__t">לבנות דפוס חדש</span><span class="mv-part__m">מפגשים 8-10</span></summary>
+            <ol class="mv-lessons" start="8">
+              <li><b>שפה שמשנה אמונות.</b> 14 דפוסי השפה של <bdi>Sleight of Mouth</bdi>, ואיך שאלה אחת פותחת נקודת מבט חדשה.</li>
+              <li><b><bdi>Swish</bdi>, דיקנס ושיבוש אסטרטגיה.</b> להתערב בדפוס בזמן שהוא קורה.</li>
+              <li><b>סיכום ומחולל התנהגות.</b> לחבר את החלקים ולבנות התנהגות חדשה.</li>
+            </ol>
+          </details>
+          <div class="ms-jump-wrap"><a class="ms-jump" href="#ms-plans">לבחירת מסלול</a></div>
+        </section>
+
+        <!-- 6 · ALSO INCLUDED -->
+        <section class="lms-master-section lms-ms-copy">
+          <h2><i class="fa-solid fa-gift"></i>מה מקבלים בנוסף</h2>
+          <div class="mv-bonus">
+            <div class="mv-bonus__i"><span class="mv-bonus__tag">סדנה</span><h4>הבנת מסרים מרגשות</h4><p>מה מנסים להגיד לך כעס, פחד, עצב, אשמה, אהבה ושמחה.</p></div>
+            <div class="mv-bonus__i"><span class="mv-bonus__tag">סדנה</span><h4>סגנונות תקשורת</h4><p>איך אנשים שונים קולטים, מפרשים ומעבירים מסרים, ואיך לדבר עם כל אחד.</p></div>
+            <div class="mv-bonus__i"><span class="mv-bonus__tag">השלמה</span><h4>התרגול של הפרקטישנר</h4><p>הדגמות מוקלטות של טכניקות הפרקטישנר, החוברת הראשית, ספר הטכניקות המלא ודף שאלון סאב-מודאליטיז. בקורס החינמי הם סגורים.</p></div>
+            <div class="mv-bonus__i"><span class="mv-bonus__tag">כלים</span><h4>משחק תרגול, עוזר <bdi>AI</bdi> ו-6 חוברות</h4><p>משחק מאסטר ב-10 מודולים, עוזר שמכיר את חומרי הקורס, וחוברות עבודה וסיכומים.</p></div>
+          </div>
+        </section>
+
+        <!-- 7 · THE TEACHER -->
+        <section class="lms-master-section lms-ms-copy mv-teacher">
+          <h2><i class="fa-solid fa-pen-nib"></i>רם אלוס, מי שילמד אותך</h2>
+          <div class="mv-teacher__grid">
+            <img src="../assets/master-sales/ram-tony-robbins.jpg" alt="רם אלוס וצביקה עינב עם טוני רובינס" loading="lazy">
+            <div>
+              <p>בגיל 21 התחילה לעניין אותי שאלה אחת: למה אנחנו מבטיחים לעצמנו שממחר נתמיד, נפסיק לדחות ונציב גבולות, ואחרי כמה ימים חוזרים לאותו דפוס?</p>
+              <p>החיפוש הזה הוביל אותי לעולם ה-<bdi>NLP</bdi>. למדתי פרקטישנר, המשכתי למאסטר, פתחתי קליניקה, ובהמשך הקמתי בית ספר שבו הוכשרו יותר מ-350 מטפלים.</p>
+              <p class="lms-ms-lead">לא מספיק לשנות את מה שאנחנו עושים. צריך להבין גם מי אנחנו מאמינים שאנחנו.</p>
+              <p>בשביל זה יצרתי את המאסטר: כדי שתלמד לראות את התמונה הרחבה, ולא רק לשנן עוד כלים.</p>
+            </div>
+          </div>
+          <ul class="mv-creds">
+            <li><i class="fa-solid fa-graduation-cap"></i>הקים בית ספר ל-<bdi>NLP</bdi> שהכשיר יותר מ-350 מטפלים</li>
+            <li><i class="fa-solid fa-user-doctor"></i>עבד בקליניקה עם עשרות אנשים, אחד על אחד</li>
+            <li><i class="fa-solid fa-earth-americas"></i>השתתף בכל הסמינרים של טוני רובינס בעולם</li>
+            <li><i class="fa-solid fa-briefcase"></i>יועץ עסקי, ראש צוות יועצים, מנהל שיווק וסמנכ"ל במועדון היזמים</li>
+          </ul>
+          <div class="lms-ms-gallery">
+            <figure><img src="../assets/master-sales/ram-stage-duo.jpg" alt="רם אלוס על במת סמינר גדול מול קהל" loading="lazy"><figcaption>על הבמה · סמינר</figcaption></figure>
+            <figure><img src="../assets/master-sales/ram-group-cert.jpg" alt="בוגרי קורס של רם אלוס עם תעודות" loading="lazy"><figcaption>בוגרי הקורס</figcaption></figure>
+          </div>
+        </section>
+
+        <!-- 8 · STUDENT STORIES -->
+        <section class="lms-master-section lms-ms-copy">
+          <h2><i class="fa-solid fa-comment-dots"></i>מה אומרים התלמידים</h2>
+          <div class="mv-stories">
+            <article class="mv-story"><h3>״היכולת לראות את האדם שאני בזווית אחרת״</h3><p>״הדבר שהכי שינה לי זה התפיסות, העמדות, ההסתכלות על עצמי, על האדם שאני.״</p><div class="mv-story__who"><img src="../assets/testimonials/colin-monayer.webp" alt="" width="44" height="44" loading="lazy"><span><b>קולין מונייר</b>בוגרת הקורס של רם</span></div></article>
+            <article class="mv-story"><h3>״פתר הרגלים שהייתי בטוח שאני לא יכול לשנות״</h3><p>״זה די פתר כמה הרגלים שכביכול הייתי בטוח שאני לא יכול לשנות אותם. וזה הראה לי שאפשר.״</p><div class="mv-story__who"><img src="../assets/testimonials/daniel-rapaport.webp" alt="" width="44" height="44" loading="lazy"><span><b>דניאל רפפורט</b>בוגר הקורס של רם</span></div></article>
+            <article class="mv-story"><h3>״עוזר בעסקים, בזוגיות, בכל דבר״</h3><p>״אם זה ביחס בינאישי עם אנשים, זה עוזר בעסקים, זה עוזר בזוגיות, זה עוזר בכל דבר שיהיה לנו בדרך.״</p><div class="mv-story__who"><span class="mv-story__av">נ</span><span><b>ניסים חדד</b>בוגר הקורס של רם</span></div></article>
+            <article class="mv-story"><h3>״כל שיעור אני מגלה על עצמי מלא דברים״</h3><p>״איך אני מתנהג, איך אני עושה את זה יותר טוב, ואיך אני נותן לעצמי יותר מוטיבציה.״</p><div class="mv-story__who"><img src="../assets/testimonials/liel-almakis.webp" alt="" width="44" height="44" loading="lazy"><span><b>ליאל אלמקיס</b>בוגר הקורס של רם</span></div></article>
+          </div>
+          <div class="ms-vids">
+            <figure class="ms-vid">
+              <video controls playsinline preload="none" poster="../assets/testimonials/video/colin-poster.jpg" width="640" height="800"><source src="../assets/testimonials/video/colin.mp4" type="video/mp4"></video>
+              <figcaption><strong>קולין מונייר</strong> · בוגרת הקורס של רם</figcaption>
+            </figure>
+            <figure class="ms-vid">
+              <video controls playsinline preload="none" poster="../assets/testimonials/video/oded-poster.jpg" width="640" height="800"><source src="../assets/testimonials/video/oded.mp4" type="video/mp4"></video>
+              <figcaption><strong>עודד בדיחי</strong> · בוגר הקורס של רם</figcaption>
+            </figure>
+          </div>
+          <p class="lms-ms-small">העדויות מבוגרי הקורס של רם שנלמד בכיתה.</p>
+        </section>
+
+        <!-- 9 · WHO IT'S FOR -->
+        <section class="lms-master-section lms-ms-copy">
+          <h2><i class="fa-solid fa-bullseye"></i>למי המאסטר מתאים?</h2>
+          <div class="lms-ms-grid">
+            <div class="lms-ms-topic"><h4>למי שלמד פרקטישנר ורוצה להעמיק</h4><p>הכרת טכניקות, ואתה מרגיש שיש עוד שכבות שאתה רוצה להבין.</p></div>
+            <div class="lms-ms-topic"><h4>למי שרוצה לעבוד על עצמו לעומק</h4><p>דפוסים שחוזרים, דחיינות, פחד לפעול, קושי להציב גבולות.</p></div>
+            <div class="lms-ms-topic"><h4>למטפלים, מאמנים ואנשי מקצוע</h4><p>להרחיב את ארגז הכלים, בהתאם להכשרה ולתחום העיסוק שלך.</p></div>
+            <div class="lms-ms-topic"><h4>למי שרוצה להבין אנשים</h4><p>איך אנשים חושבים, מרגישים ופועלים. לפעמים השינוי מתחיל בשאלה טובה יותר.</p></div>
+          </div>
+          <h3 class="lms-ms-h3">ולמי פחות?</h3>
+          <ul class="lms-ms-deeper lms-ms-deeper--no">
+            <li>למי שמחפש ליווי אישי צמוד, בדיקת תרגילים ופגישות אחד על אחד.</li>
+            <li>למי שמחפש רישיון מקצועי או הכרה רשמית לעסוק בטיפול. התעודה אינה רישיון.</li>
+          </ul>
+        </section>
+
+        <!-- 10 · LOWER THE RISK -->
+        <section class="mv-risk">
+          <div class="mv-risk__i"><i class="fa-solid fa-rotate-left"></i><div><b>אפשר לבטל תוך 14 יום</b><span>לפי חוק הגנת הצרכן והתקנון.</span></div></div>
+          <div class="mv-risk__i"><i class="fa-solid fa-door-open"></i><div><b>עוד לא ניסית את רם?</b><span>כל קורס הפרקטישנר, 51 שיעורים, פתוח בחינם בפורטל. <a href="free-portal.html">להתחיל בחינם</a></span></div></div>
+        </section>
+
+        <!-- 11 · PRICING -->
+        <section class="lms-master-section lms-ms-price" id="ms-plans">
+          <h2 class="lms-ms-hero__h" style="font-size:1.6rem;">בחר את המסלול שלך</h2>
+          <ul class="mv-incl">
+            <li><i class="fa-solid fa-check"></i>10 מפגשי מאסטר (77 פרקים, כ-34 שעות)</li>
+            <li><i class="fa-solid fa-check"></i>2 סדנאות: מסרים מרגשות, סגנונות תקשורת</li>
+            <li><i class="fa-solid fa-check"></i>קורס הפרקטישנר המלא והשלמת התרגול שלו</li>
+            <li><i class="fa-solid fa-check"></i>משחק תרגול, עוזר <bdi>AI</bdi> ו-6 חוברות</li>
+          </ul>
+          <div class="lms-ms-price__old">מחיר מלא: 6,200 ₪</div>
+          <div class="ms-offer-bar v-offer">300 ₪ הנחה חד פעמית, בתוקף עד <span data-offer-end>…</span></div>
+          <div class="lms-ms-consent lms-ms-consent--top">
+            <input type="checkbox" id="masterTermsConsent1" data-master-consent>
+            <label for="masterTermsConsent1">קראתי ואני מסכים ל<a href="master-terms.html" target="_blank" rel="noopener">תנאי הרכישה והשימוש</a></label>
+          </div>
+          <div class="lms-ms-tiers">
+            <div class="lms-ms-tier lms-ms-tier--cert">
+              <span class="lms-ms-tier__tag">המסלול המלא</span>
+              <div class="lms-ms-tier__name">עם מבחן הסמכה</div>
+              <div class="lms-ms-price__now v-reg">2,970 <small>₪</small></div><div class="lms-ms-price__now v-offer">2,670 <small>₪</small></div><div class="ms-offer-was v-offer">במקום 2,970 ₪</div>
+              <div class="lms-ms-payments">אפשר עד 4 תשלומים · אפשר לבטל תוך 14 יום</div>
+              <div class="lms-ms-tier__note">כל התוכן, ועוד אפשרות לגשת למבחן מול רם. במידה שמתאימים, מקבלים תעודה.</div>
+              <a href="#" data-cta="master-checkout" data-tier="cert" class="lms-ms-cta">למסלול עם הסמכה</a>
+            </div>
+            <div class="lms-ms-tier">
+              <div class="lms-ms-tier__name">בלי מבחן הסמכה</div>
+              <div class="lms-ms-price__now v-reg">2,170 <small>₪</small></div><div class="lms-ms-price__now v-offer">1,870 <small>₪</small></div><div class="ms-offer-was v-offer">במקום 2,170 ₪</div>
+              <div class="lms-ms-payments">אפשר עד 4 תשלומים · אפשר לבטל תוך 14 יום</div>
+              <div class="lms-ms-tier__note">כל התוכן: המאסטר, הסדנאות, הפרקטישנר וכלי התרגול. בלי מבחן ובלי תעודה.</div>
+              <a href="#" data-cta="master-checkout" data-tier="basic" class="lms-ms-cta lms-ms-cta--ghost">למסלול בלי הסמכה</a>
+            </div>
+          </div>
+          <div class="lms-ms-reassure">
+            <span><i class="fa-solid fa-lock"></i>תשלום מאובטח</span>
+            <span><i class="fa-solid fa-bolt"></i>גישה מיידית</span>
+          </div>
+        </section>
+
+        <!-- 12 · WHAT HAPPENS AFTER YOU ORDER -->
+        <section class="lms-master-section lms-ms-copy">
+          <h2><i class="fa-solid fa-list-ol"></i>מה קורה אחרי שמצטרפים</h2>
+          <ol class="mv-steps">
+            <li><b>בוחרים מסלול</b><span>ועוברים לעמוד תשלום מאובטח.</span></li>
+            <li><b>הגישה נפתחת אוטומטית</b><span>מיד אחרי התשלום, על המייל שאיתו שילמת.</span></li>
+            <li><b>מתחילים ממפגש 1</b><span>בפורטל של בית המטפלים, במחשב או בטלפון.</span></li>
+          </ol>
+        </section>
+
+        <!-- 13 · FAQ -->
+        <section class="lms-master-section lms-ms-copy lms-ms-faq">
+          <h2><i class="fa-solid fa-circle-question"></i>שאלות נפוצות</h2>
+          <details><summary>האם צריך ללמוד פרקטישנר לפני מאסטר?</summary><p>הפרקטישנר המלא כלול בתוכנית, כך שחומרי הבסיס זמינים לך. עם זאת, המאסטר מיועד להעמקה, ומומלץ להגיע אליו עם היכרות עם היסודות.</p></details>
+          <details><summary>האם הקורס מתקיים בלייב?</summary><p>לא. מדובר בשיעורים מוקלטים מתוך כיתה אמיתית, עם הסברים, הדגמות, תרגילים ושיתופים.</p></details>
+          <details><summary>האם יש ליווי אישי?</summary><p>לא. הלמידה עצמאית, בלי פגישות אישיות או בדיקת תרגילים. יש קבוצת וואטסאפ כללית ללומדים.</p></details>
+          <details><summary>כמה זמן יש לי לסיים?</summary><p>אין תאריך תפוגה. לומדים בקצב שלך וחוזרים לכל שיעור מתי שרוצים, לכל אורך חיי הקורס (הפרטים בתנאי השימוש).</p></details>
+          <details><summary>האם מקבלים תעודה?</summary><p>רק במסלול של 2,970 ₪ יש אפשרות לגשת למבחן מול רם. תעודה תינתן למי שיעבור את המבחן ויימצא מתאים. התעודה אינה רישיון מקצועי או הכרה רשמית.</p></details>
+          <details><summary>אפשר לבטל?</summary><p>אפשר לבטל תוך 14 יום מהרכישה, לפי חוק הגנת הצרכן והתקנון, בהודעה בכתב. ייתכנו דמי ביטול ככל שהחוק מאפשר.</p></details>
+          <details><summary>מתאים למי שרוצה לעבוד עם אנשים?</summary><p>הקורס מרחיב את הידע ואת ארגז הכלים של מטפלים, מאמנים ואנשי מקצוע. הוא לא מחליף הכשרה מקצועית, רישוי או ניסיון בתחום העיסוק שלך.</p></details>
+          <div class="ms-jump-wrap"><a class="ms-jump" href="#ms-plans">להצטרפות לתוכנית</a></div>
+        </section>
+
+        <!-- Sticky mobile buy bar (mobile + master-sales view only) -->
+        <div class="lms-ms-stickybar" id="masterStickyBar">
+          <div class="lms-ms-stickybar__info">
+            <span class="lms-ms-stickybar__now"><span class="v-reg">מ-2,170 ₪</span><span class="v-offer">מ-1,870 ₪</span></span>
+            <span class="lms-ms-stickybar__old">6,200 ₪</span>
+          </div>
+          <a href="#" class="lms-ms-stickybar__cta" id="masterStickyCta">להצטרפות למאסטר</a>
+        </div>
+</main>
+<footer class="mp-foot">
+  <a href="master-terms.html">תנאי רכישה</a>·<a href="/privacy-policy.html">מדיניות פרטיות</a>·<a href="accessibility.html">הצהרת נגישות</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase-config.js"></script>
+<script src="../js/supabase-client.js"></script>
+<script src="../js/marketing-tools.js"></script>
+<script>
+(function(){
+  // Same tiers as MASTER_TIERS in course-library-v2.html. Keep both in step.
+  const MASTER_TIERS = {
+    cert:  { url: 'https://secure.cardcom.solutions/EA/EA5/44agzp2bBEuvortaZzUs5w/PaymentSP', price: 2970 }, // page 8
+    basic: { url: 'https://secure.cardcom.solutions/EA/EA5/FEWyQEqbkUbF4VD18Mz4g/PaymentSP', price: 2170 },  // page 9
+  };
+
+  function client(){
+    return window.supabaseClient || (window.SUPABASE_CONFIG && window.supabase
+      ? window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey) : null);
+  }
+  function visitorId(){
+    const KEY = 'ms_visitor_id';
+    try {
+      let v = localStorage.getItem(KEY);
+      if (!v || !/^[A-Za-z0-9-]{8,40}$/.test(v)){
+        v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+          : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        localStorage.setItem(KEY, v);
+      }
+      return v;
+    } catch(_){ return 'v' + Date.now().toString(36); }
+  }
+  // Source of this visit, prefixed "page_" so the standalone page is told apart from the
+  // in-portal view in master_sales_events: ?from=<tag> wins, then a campaign, then a referrer.
+  function source(){
+    try {
+      const qs = new URLSearchParams(location.search);
+      const from = (qs.get('from') || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25);
+      if (from) return 'page_' + from;
+      if (qs.get('utm_source')) return 'page_campaign';
+      const ref = document.referrer ? new URL(document.referrer).hostname : '';
+      if (ref && ref !== location.hostname) return 'page_external';
+      if (ref) return 'page_portal';
+    } catch(_){}
+    return 'page_direct';
+  }
+  const SRC = source();
+  // Which version of the page this visitor sees (logged with every event).
+  const VARIANT = document.documentElement.classList.contains('ms-offer') ? 'offer'
+                : document.documentElement.classList.contains('ms-seg-ad') ? 'ad' : 'default';
+  // Our own visits (Hillel, Ram, friends, QA) never reach the counter. Opening the page once
+  // with an exact internal tag (?from=hillel_review / ram / friend / qa / test / claude_check / internal) or ?internal=1. Exact match only, so a campaign tag like from=team_whatsapp is never mistaken for us marks this browser for good; ?internal=0 clears it.
+  const INTERNAL = (function(){
+    try {
+      const qs = new URLSearchParams(location.search);
+      const f = (qs.get('from') || '').toLowerCase();
+      if (qs.get('internal') === '0') localStorage.removeItem('ms_internal');
+      if (qs.get('internal') === '1' || /^(hillel_review|ram|friend|qa|test|claude_check|internal)$/.test(f)) localStorage.setItem('ms_internal', '1');
+      return localStorage.getItem('ms_internal') === '1';
+    } catch(_){ return false; }
+  })();
+  async function logEvent(event, variant){
+    if (INTERNAL) return;
+    try {
+      const c = client(); if (!c) return;
+      let utm = null, ref = null;
+      try { utm = new URLSearchParams(location.search).get('utm_source'); } catch(_){}
+      try { const h = document.referrer ? new URL(document.referrer).hostname : ''; if (h && h !== location.hostname) ref = h; } catch(_){}
+      await c.rpc('log_master_sales_event', { p_event: event, p_source: SRC, p_visitor: visitorId(), p_utm: utm, p_referrer: ref, p_variant: variant || VARIANT });
+    } catch(_){}
+  }
+  logEvent('view');
+
+  function toast(msg){
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#003B46;color:#fff;padding:14px 22px;border-radius:12px;font-family:Rubik,sans-serif;font-weight:600;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center;';
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 420); }, 3000);
+  }
+
+  async function trackCheckout(price){
+    const eventId = window.newCapiEventId ? window.newCapiEventId() : null;
+    const props = { value: price, currency: 'ILS', content_name: 'NLP Master', content_type: 'product', content_ids: ['master-' + price] };
+    try { if (window.fbq) fbq('track', 'InitiateCheckout', props, eventId ? { eventID: eventId } : undefined); } catch(_){}
+    try { if (window.gtag) gtag('event', 'begin_checkout', props); } catch(_){}
+    if (!window.sendEventToCAPI) return;
+    await Promise.race([
+      window.sendEventToCAPI('InitiateCheckout', {}, { ...props, event_id: eventId }),
+      new Promise(r => setTimeout(r, 800))
+    ]);
+  }
+
+  const OFFER_ON = document.documentElement.classList.contains('ms-offer');
+  if (OFFER_ON && window.MS_OFFER_END){
+    const end = new Date(window.MS_OFFER_END);
+    const txt = end.toLocaleDateString('he-IL', { weekday:'long', day:'numeric', month:'numeric' }) + ' בשעה ' + end.toLocaleTimeString('he-IL', { hour:'2-digit', minute:'2-digit' });
+    document.querySelectorAll('[data-offer-end]').forEach(el => { el.textContent = txt; });
+  }
+  async function checkout(tier){
+    const base = MASTER_TIERS[tier] || MASTER_TIERS.cert;
+    const t = OFFER_ON ? ((window.MS_OFFER || {})[tier] || base) : base;
+    if (!t.url){ toast(OFFER_ON ? 'עמוד הרכישה של ההצעה ייפתח בקרוב' : 'עמוד הרכישה למסלול הזה ייפתח בקרוב'); return; }
+    // Remembered so the thank-you page (same browser, after Cardcom) can log the purchase
+    // against this source and variant.
+    try { localStorage.setItem('ms_last_checkout', JSON.stringify({ src: SRC, variant: VARIANT, tier: tier, price: t.price, at: Date.now() })); } catch(_){}
+    await Promise.all([
+      (async () => { try { await trackCheckout(t.price); } catch(_){} })(),
+      Promise.race([logEvent('checkout_click'), new Promise(r => setTimeout(r, 800))])
+    ]);
+    window.location.href = t.url;
+  }
+
+  // Testimonial videos: one play event per video (the server also dedupes per hour).
+  document.querySelectorAll('.ms-vid video').forEach(v => {
+    const name = ((v.querySelector('source') || {}).src || '').split('/').pop().replace('.mp4', '').replace(/[^a-z0-9_]/g, '');
+    v.addEventListener('play', () => logEvent('video_play', name || 'video'), { once: true });
+  });
+
+  document.addEventListener('click', e => {
+    const facade = e.target.closest('.yt-facade[data-yt]');
+    if (facade){
+      const frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(facade.getAttribute('data-yt')) + '?autoplay=1&rel=0';
+      frame.title = facade.getAttribute('aria-label') || 'YouTube';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      facade.replaceWith(frame);
+      return;
+    }
+    if (e.target.closest('#masterStickyCta')){
+      e.preventDefault();
+      document.querySelector('.lms-ms-price')?.scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
+    const btn = e.target.closest('[data-cta="master-checkout"]');
+    if (!btn) return;
+    e.preventDefault();
+    const section = btn.closest('.lms-ms-price') || document;
+    const consent = section.querySelector('[data-master-consent]');
+    if (consent && !consent.checked){
+      toast('יש לאשר את תנאי הרכישה כדי להמשיך');
+      const box = consent.closest('.lms-ms-consent');
+      if (box){ box.classList.add('lms-ms-consent--flash'); setTimeout(() => box.classList.remove('lms-ms-consent--flash'), 1800); }
+      consent.focus();
+      return;
+    }
+    checkout(btn.dataset.tier);
+  });
+})();
+</script>
+</body>
+</html>

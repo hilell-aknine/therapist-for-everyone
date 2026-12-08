@@ -679,13 +679,13 @@ window.MS_OFFER = { hours: 72, cert: { url: 'https://secure.cardcom.solutions/EA
   const VARIANT = document.documentElement.classList.contains('ms-offer') ? 'offer'
                 : document.documentElement.classList.contains('ms-seg-ad') ? 'ad' : 'default';
   // Our own visits (Hillel, Ram, friends, QA) never reach the counter. Opening the page once
-  // with ?from=<internal tag> or ?internal=1 marks this browser for good; ?internal=0 clears it.
+  // with an exact internal tag (?from=hillel_review / ram / friend / qa / test / claude_check / internal) or ?internal=1. Exact match only, so a campaign tag like from=team_whatsapp is never mistaken for us marks this browser for good; ?internal=0 clears it.
   const INTERNAL = (function(){
     try {
       const qs = new URLSearchParams(location.search);
       const f = (qs.get('from') || '').toLowerCase();
       if (qs.get('internal') === '0') localStorage.removeItem('ms_internal');
-      if (qs.get('internal') === '1' || /^(hillel|ram|team|friend|qa|test|claude|internal)/.test(f)) localStorage.setItem('ms_internal', '1');
+      if (qs.get('internal') === '1' || /^(hillel_review|ram|friend|qa|test|claude_check|internal)$/.test(f)) localStorage.setItem('ms_internal', '1');
       return localStorage.getItem('ms_internal') === '1';
     } catch(_){ return false; }
   })();

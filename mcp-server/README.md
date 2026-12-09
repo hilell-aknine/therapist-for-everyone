@@ -7,6 +7,8 @@ questions through a fixed list of tools, instead of someone running scripts.
 - **Transport:** MCP over Streamable HTTP (stateless, JSON responses), official
   `@modelcontextprotocol/sdk`.
 - **Header on every request:** `Authorization: Bearer <token>`. Anything else gets 401.
+- **Region:** `vercel.json` pins functions to `bom1` (Mumbai), next to the database
+  (`ap-south-1`). From the default US region every tool call took over a second.
 
 ## Tools
 

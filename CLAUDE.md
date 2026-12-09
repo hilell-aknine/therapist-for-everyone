@@ -186,6 +186,28 @@ course-library.html  → masterView (hidden by default)
 - Sends email report to `htjewelry.a474@gmail.com` via Gmail Apps Script API on success
 - Keeps last 30 backups, creates ZIP archive per run
 
+## MCP server for the assistant bots (`/api/mcp`)
+
+Remote MCP server (Streamable HTTP, official TypeScript SDK) that gives Hillel's assistant
+bots a fixed list of named tools over portal data. Full notes: `mcp-server/README.md`.
+
+- **Source:** `mcp-server/src/` → bundled by `cd mcp-server && npm run build` into
+  **`api/mcp.js`, which is generated and committed**. The site still has no build step and
+  no root `package.json`; never edit `api/mcp.js` by hand and never add a root `package.json`.
+- **Auth:** `Authorization: Bearer <token>`, tokens only in Vercel env vars
+  (`MCP_ACCESS_TOKEN`, `MCP_ACCESS_TOKEN_NEXT`, optional `MCP_EXTRA_TOKENS`, `MCP_TEST_TOKEN`).
+  Local copy of the tokens: `~\.secrets\beit-vmetaplim-mcp.env`. Never in the repo.
+- **No raw SQL.** The function can call only the `mcp_*` Postgres functions
+  (migration `20261209120000_mcp_server.sql`), each returning a fixed column list.
+  A new tool = a new `mcp_*` function + an entry in `mcp-server/src/tools.ts` + tests.
+- **Test token = test accounts only** (`.test` / `@example.com`), enforced in the database.
+  All tests use it: `npm test` (fake db) and `npm run test:e2e` (a running server).
+- **Audit + rate limit:** every tool call writes `mcp_audit_log`; 60 calls/minute per token.
+- **Opt-out:** `add_email_optout` writes `email_suppressions`; `learner_email_excluded()` and
+  `scripts/monthly_journey_email.py` both honor it. A new sender of campaign email MUST
+  check `email_blocked_addresses()` (or go through the `learner_emails` queue).
+- **`backup_status`** reads `backup_runs`, written by `scripts/backup-supabase.py` at the end of each run.
+
 ## Monthly Journey Email ("החודש שלך")
 
 Spotify-Wrapped-style personal monthly summary emailed to every learner with >=1

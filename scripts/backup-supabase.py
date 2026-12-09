@@ -135,6 +135,16 @@ TABLES = [
     "demo_handoffs",
     "brain_notes",
     "product_settings",
+    # Learner emails + consent records (flagged missing by the health check since 2026-12-08)
+    "learner_email_settings",
+    "learner_emails",
+    "learner_email_optouts",
+    "marketing_consents",
+    "product_access",
+    # MCP server (2026-12-09): audit log, blocked addresses, master interest notes
+    "mcp_audit_log",
+    "email_suppressions",
+    "master_interest",
 ]
 
 STORAGE_BUCKETS = [
@@ -187,6 +197,32 @@ def append_run_log(status, details):
             f.write(line)
     except Exception as e:
         print(f"  ⚠ Run log write failed: {e}")
+
+
+def record_run_in_db(status, details, table_details=None, total_rows=None, zip_name=None):
+    """Write one row to public.backup_runs so the portal's MCP server (backup_status tool)
+    can answer "when did the backup last run and what was in it". Best-effort, never raises."""
+    try:
+        table_details = table_details or {}
+        body = json.dumps({
+            "status": status,
+            "tables": table_details,
+            "tables_ok": sum(1 for v in table_details.values() if v >= 0) if table_details else None,
+            "tables_total": len(table_details) if table_details else None,
+            "total_rows": total_rows,
+            "zip_name": zip_name,
+            "details": (details or "")[:500],
+        }).encode("utf-8")
+        req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/backup_runs", data=body, method="POST", headers={
+            "apikey": SERVICE_KEY,
+            "Authorization": f"Bearer {SERVICE_KEY}",
+            "Content-Type": "application/json",
+            "Content-Profile": "public",
+            "Prefer": "return=minimal",
+        })
+        urllib.request.urlopen(req, timeout=20).read()
+    except Exception as e:
+        print(f"  ⚠ backup_runs write failed: {e}")
 
 
 def api_request(url, headers=None):
@@ -623,6 +659,7 @@ def main():
     total_count = len(TABLES) + 1
     if failed_tables:
         append_run_log("PARTIAL", f"{ok_count}/{total_count} tables OK | failed: {','.join(failed_tables)} | zip: {zip_path.name}")
+        record_run_in_db("PARTIAL", f"failed: {','.join(failed_tables)}", table_details, total_rows, zip_path.name)
         send_whatsapp_alert(
             f"⚠️ גיבוי בית המטפלים הצליח חלקית ({timestamp})\n"
             f"{ok_count}/{total_count} טבלאות נשמרו.\n"
@@ -631,6 +668,7 @@ def main():
         )
     else:
         append_run_log("OK", f"{ok_count}/{total_count} tables | {total_rows} rows | zip: {zip_path.name}")
+        record_run_in_db("OK", f"{ok_count}/{total_count} tables", table_details, total_rows, zip_path.name)
 
 
 def _safe_stdout():
@@ -677,6 +715,7 @@ if __name__ == "__main__":
         print(f"\n❌ FATAL: {e}\n{tb}")
         ts = datetime.now().strftime("%Y-%m-%d_%H-%M")
         append_run_log("FAIL", f"fatal: {type(e).__name__}: {str(e)[:200]}")
+        record_run_in_db("FAIL", f"fatal: {type(e).__name__}: {str(e)[:200]}")
         send_whatsapp_alert(
             f"🚨 גיבוי בית המטפלים נכשל לחלוטין ({ts})\n"
             f"{type(e).__name__}: {str(e)[:200]}"

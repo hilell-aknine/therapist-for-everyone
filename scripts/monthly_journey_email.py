@@ -426,6 +426,9 @@ def main():
     try:
         learners, facts = build_learners(prev.year, prev.month)
         optout = set(json.loads(OPTOUT_FILE.read_text(encoding="utf-8"))) if OPTOUT_FILE.exists() else set()
+        # Addresses blocked in the database (unsubscribe link, MCP add_email_optout).
+        # No fallback on purpose: if this read fails the run stops, rather than mail someone who opted out.
+        optout |= {str(e).lower() for e in sb_get("/rest/v1/rpc/email_blocked_addresses")}
         learners = [l for l in learners if l["email"].lower() not in optout]
         active_n = sum(1 for l in learners if l["month_lessons"] > 0)
         log(f"period={prev.year}-{prev.month:02d} learners={len(learners)} "

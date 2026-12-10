@@ -884,6 +884,7 @@ window.MS_OFFER = { hours: 72, until: '2026-12-13T00:00:00+02:00', untilText: '�
   .ms-offer .owk{ display:none !important; }
   .ms-offer.ms-offer-wk .owk{ display:block !important; }
   .ms-offer.ms-offer-wk .o72{ display:none !important; }
+  .mv-hero__img picture{ display:contents; }
 </style>
 </head>
 <body>
@@ -901,7 +902,7 @@ window.MS_OFFER = { hours: 72, until: '2026-12-13T00:00:00+02:00', untilText: '�
             <a class="ms-jump mv-hero__cta" href="#ms-buy">אני רוצה להצטרף להכשרה המלאה ולהתחיל ללמוד עכשיו</a>
             <ul class="mv-bul"><li><i class="fa-solid fa-check" aria-hidden="true"></i><span>גישה מיידית לכל השיעורים המוקלטים, 24/7 מהבית</span></li><li><i class="fa-solid fa-check" aria-hidden="true"></i><span>128 שיעורים ופרקים: <bdi>Practitioner</bdi> מלא ו-<bdi>Master</bdi> מלא</span></li><li><i class="fa-solid fa-check" aria-hidden="true"></i><span>זכות ביטול מלאה תוך 14 יום מרגע הרכישה</span></li><li><i class="fa-solid fa-check" aria-hidden="true"></i><span>ללא התחייבות לשיעורים חיים או לוח זמנים קשיח</span></li></ul>
           </div>
-          <div class="mv-hero__img"><img src="../assets/master-sales/ram-stage-solo.jpg" alt="רם אלוס מרצה על הבמה" width="900" height="1600" fetchpriority="high"></div>
+          <div class="mv-hero__img"><picture><source type="image/webp" srcset="../assets/master-sales/ram-stage-solo.webp"><img src="../assets/master-sales/ram-stage-solo.jpg" alt="רם אלוס מרצה על הבמה" width="900" height="1600" fetchpriority="high"></picture></div>
         </section>
 
         <!-- NUMBERS -->
@@ -1101,10 +1102,10 @@ window.MS_OFFER = { hours: 72, until: '2026-12-13T00:00:00+02:00', untilText: '�
   <a href="master-terms.html">תנאי רכישה</a>·<a href="/privacy-policy.html">מדיניות פרטיות</a>·<a href="accessibility.html">הצהרת נגישות</a>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../js/supabase-config.js"></script>
-<script src="../js/supabase-client.js"></script>
-<script src="../js/marketing-tools.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="../js/supabase-config.js"></script>
+<script defer src="../js/supabase-client.js"></script>
+<script defer src="../js/marketing-tools.js"></script>
 <script>
 (function(){
   // Same tiers as MASTER_TIERS in course-library-v2.html. Keep both in step.
@@ -1168,7 +1169,9 @@ window.MS_OFFER = { hours: 72, until: '2026-12-13T00:00:00+02:00', untilText: '�
       await c.rpc('log_master_sales_event', { p_event: event, p_source: SRC, p_visitor: visitorId(), p_utm: utm, p_referrer: ref, p_variant: variant || VARIANT });
     } catch(_){}
   }
-  logEvent('view');
+  // 10.12: the four scripts above are deferred so the buy buttons work even when a CDN is slow.
+  // They run before DOMContentLoaded, so the view is logged once the client exists.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => logEvent('view')); else logEvent('view');
 
   function toast(msg){
     const t = document.createElement('div');

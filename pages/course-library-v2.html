@@ -1938,6 +1938,23 @@
     .lms-ms-cta:active, .lms-ms-stickybar__cta:active{ transform: none !important; }
     .lms-sb-item::after{ transition: none !important; }
   }
+  /* 10.12 notifications on the bell */
+  .lms-bell{ position:relative; }
+  .lms-bell__btn{ position:relative; }
+  .lms-bell__dot{ position:absolute; top:3px; inset-inline-end:3px; width:10px; height:10px; border-radius:50%; background:#E5383B; box-shadow:0 0 0 2px #0b2a30; }
+  .lms-bell__panel{ position:fixed; top:70px; left:50%; transform:translateX(-50%); width:min(360px, calc(100vw - 24px)); z-index:9000; background:#0f3a40; border:1px solid rgba(242,199,102,.45); border-radius:16px; box-shadow:0 18px 40px rgba(0,0,0,.45); padding:.8rem; text-align:start; font-family:inherit; }
+  .lms-bell__panel[hidden]{ display:none; }
+  .lms-bell__head{ font-weight:800; font-size:1rem; color:#fff; padding:.2rem .3rem .6rem; }
+  .lms-bell__item{ display:flex; flex-direction:column; gap:.3rem; padding:.8rem .9rem; border-radius:12px; text-decoration:none; color:rgba(255,255,255,.9); font-size:.95rem; line-height:1.5; }
+  .lms-bell__item[hidden]{ display:none; }
+  .lms-bell__item--offer{ background:linear-gradient(180deg, rgba(242,199,102,.16), rgba(242,199,102,.06)); border:1px solid rgba(242,199,102,.5); margin-bottom:.5rem; }
+  .lms-bell__item--offer b{ color:#F2C766; font-size:1.05rem; }
+  .lms-bell__tag{ align-self:flex-start; background:#E5383B; color:#fff; font-size:.78rem; font-weight:800; padding:.1rem .55rem; border-radius:999px; }
+  .lms-bell__go{ align-self:flex-start; margin-top:.3rem; background:#FF8A00; color:#1a1208; font-weight:800; padding:.55rem 1rem; border-radius:999px; min-height:44px; display:inline-flex; align-items:center; }
+  .lms-bell__item--plain{ flex-direction:row; align-items:center; gap:.6rem; min-height:44px; }
+  .lms-bell__item--plain:hover{ background:rgba(255,255,255,.06); }
+  .lms-bell__empty{ margin:0 0 .4rem; padding:.4rem .9rem; color:rgba(255,255,255,.7); font-size:.92rem; }
+  .lms-bell__empty[hidden]{ display:none; }
 </style>
 
 <!-- ═══ PWA · בית המטפלים · נוסף 2026-08-29 ═══ -->
@@ -2048,11 +2065,57 @@
       </button>
       <a class="lms-hd__icon" aria-label="מערכת ניהול CRM" title="מערכת ניהול CRM" id="hdAdminLink" style="display:none;"><i class="fa-solid fa-chart-pie"></i></a>
       <a class="lms-hd__icon lms-hd__wa" href="https://wa.me/972512940781?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A0%D7%99%20%D7%9E%D7%94%D7%A4%D7%95%D7%A8%D7%98%D7%9C%20%D7%A9%D7%9C%20%D7%91%D7%99%D7%AA%20%D7%94%D7%9E%D7%98%D7%A4%D7%9C%D7%99%D7%9D%20%D7%95%D7%90%D7%A0%D7%99%20%D7%A6%D7%A8%D7%99%D7%9A%2F%D7%94%20%D7%A2%D7%96%D7%A8%D7%94%20%D7%91" target="_blank" rel="noopener" aria-label="תמיכה ובקשות בוואטסאפ" title="תמיכה טכנית ובקשות · וואטסאפ בית המטפלים"><i class="fa-brands fa-whatsapp"></i></a>
-      <a class="lms-hd__icon" href="reminder-settings.html" aria-label="התזכורות שלי" title="התזכורות שלי — מתי להזכיר לך לחזור ללמוד"><i class="fa-regular fa-bell"></i></a>
+      <div class="lms-bell" id="hdBell">
+        <button class="lms-hd__icon lms-bell__btn" type="button" id="hdBellBtn" aria-label="התראות" title="התראות" aria-expanded="false" aria-controls="hdBellPanel"><i class="fa-regular fa-bell"></i><span class="lms-bell__dot" id="hdBellDot" hidden></span></button>
+        <div class="lms-bell__panel" id="hdBellPanel" role="region" aria-label="התראות" hidden>
+          <div class="lms-bell__head">התראות</div>
+          <a class="lms-bell__item lms-bell__item--offer" id="hdBellOffer" href="/master?from=bell" target="_blank" rel="noopener" hidden>
+            <span class="lms-bell__tag">חדש</span>
+            <b>מחיר השקה מיוחד להכשרה המלאה</b>
+            <span>הכשרת <bdi>Practitioner</bdi> ו-<bdi>Master</bdi> המלאה עם רם אלוס, ב-300 ₪ הנחה.</span>
+            <span>בתוקף עד מוצאי שבת, 12.12, בחצות.</span>
+            <span class="lms-bell__go">לפרטים ולהצטרפות</span>
+          </a>
+          <p class="lms-bell__empty" id="hdBellEmpty">אין התראות חדשות.</p>
+          <a class="lms-bell__item lms-bell__item--plain" href="reminder-settings.html"><i class="fa-regular fa-clock" aria-hidden="true"></i><span>התזכורות שלי: מתי להזכיר לי לחזור ללמוד</span></a>
+        </div>
+      </div>
       <a class="lms-hd__icon" href="profile.html" aria-label="הפרופיל שלי" title="הפרופיל שלי"><i class="fa-regular fa-user"></i></a>
       <button class="lms-hd__icon" type="button" aria-label="התנתקות" id="hdLogoutBtn" title="התנתקות"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
     </div>
   </header>
+
+  <script>
+  /* 10.12.2026 (Hillel): a notifications panel on the bell. First item: the launch price for the full
+     training, until Saturday 12.12 midnight, for everyone who does not own it yet (paid customers never
+     see it). After the deadline the item disappears by itself. The red dot goes away once the panel is opened. */
+  (function(){
+    var END = Date.parse('2026-12-13T00:00:00+02:00'), KEY = 'bvm_bell_seen_launch_1212';
+    var btn = document.getElementById('hdBellBtn'), panel = document.getElementById('hdBellPanel');
+    var dot = document.getElementById('hdBellDot'), offer = document.getElementById('hdBellOffer'), empty = document.getElementById('hdBellEmpty');
+    if (!btn || !panel) return;
+    document.body.appendChild(panel); // the header's blur makes it the box for fixed children and clips them
+    var eligible = false;
+    function seen(){ try { return localStorage.getItem(KEY) === '1'; } catch(_) { return false; } }
+    function render(){
+      var on = eligible && Date.now() < END;
+      offer.hidden = !on; empty.hidden = on;
+      dot.hidden = !(on && !seen());
+    }
+    window.bvmBellSetRole = function(role){ eligible = role !== 'paid_customer'; render(); };
+    function close(){ panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = panel.hidden;
+      panel.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && !offer.hidden){ try { localStorage.setItem(KEY, '1'); } catch(_){} render(); }
+    });
+    panel.addEventListener('click', function(e){ e.stopPropagation(); });
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+    render();
+  })();
+  </script>
 
   <div class="sb-scrim" id="sbScrim"></div>
 
@@ -7294,6 +7357,7 @@
         // for admins, and only when the param is present.
         try { window.maybePreviewPopup && window.maybePreviewPopup(profile.role); } catch(_){}
       }
+      if (profile){ try { window.bvmBellSetRole && window.bvmBellSetRole(profile.role); } catch(_){} }
       // Master SALES preview — ADMIN ONLY for now (hidden from everyone else, incl. paid_customer)
       if (profile && profile.role === 'admin'){
         _isAdmin = true;

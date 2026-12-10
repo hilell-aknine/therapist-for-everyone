@@ -335,6 +335,12 @@
             flex-shrink: 0;
         }
 
+        /* Seven sources as a 3-column grid of tap targets; the radio itself stays for keyboard and screen readers. */
+        .q-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+        .q-chips .q-radio-option { position: relative; min-width: 0; min-height: 48px; padding: 0.55rem 0.35rem; justify-content: center; text-align: center; font-size: 0.85rem; line-height: 1.25; }
+        .q-chips .q-radio-option input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .q-chips .q-radio-option:focus-within { outline: 2px solid var(--brand-gold); outline-offset: 2px; }
+        [hidden] { display: none !important; }
         .q-inline-radios {
             flex-direction: row;
             flex-wrap: wrap;
@@ -639,27 +645,27 @@
             </p>
             <div class="q-time-badge">
                 <i class="fa-regular fa-clock"></i>
-                פחות מדקה
+                3 שאלות קצרות
             </div>
         </div>
 
         <!-- Progress Bar -->
-        <div class="q-progress-wrap" id="progressWrap">
+        <div class="q-progress-wrap" id="progressWrap" hidden>
             <div class="q-progress-label">
-                <span><strong id="stepLabel">שלב 1</strong> מתוך 2</span>
+                <span><strong id="stepLabel">שלב 1</strong> מתוך 1</span>
                 <span id="stepName">פרטים אישיים</span>
             </div>
             <div class="q-progress-track">
-                <div class="q-progress-fill" id="progressFill" style="width: 50%"></div>
+                <div class="q-progress-fill" id="progressFill" style="width: 100%"></div>
             </div>
         </div>
 
         <form id="questForm" novalidate>
 
-            <!-- ═══════ STEP 1: פרטים אישיים ═══════ -->
+            <!-- ═══════ מסך יחיד (10.12.2026, הילל): מין, מקור הגעה, מניע. טלפון רק אם חסר. ═══════ -->
             <div class="q-step active" data-step="1">
-                <h2 class="q-step-title">פרטים אישיים</h2>
-                <p class="q-step-subtitle">כמה פרטים בסיסיים כדי שנכיר אותך</p>
+                <h2 class="q-step-title">מה מביא אותך</h2>
+                <p class="q-step-subtitle">שלוש שאלות קצרות ואנחנו בפנים</p>
 
                 <div class="q-field" id="phone-field">
                     <label><span class="q-required">*</span> מספר טלפון</label>
@@ -681,23 +687,8 @@
                 </div>
 
                 <div class="q-field">
-                    <label><span class="q-required">*</span> תאריך לידה</label>
-                    <input type="date" name="birthDate" class="q-input" required dir="ltr" max="2008-12-31" min="1930-01-01">
-                    <div class="q-error-msg">נא למלא תאריך לידה</div>
-                </div>
-
-
-
-            </div>
-
-            <!-- ═══════ STEP 2: מה מביא אותך ═══════ -->
-            <div class="q-step" data-step="2">
-                <h2 class="q-step-title">מה מביא אותך</h2>
-                <p class="q-step-subtitle">שתי שאלות קצרות ואנחנו בפנים</p>
-
-                <div class="q-field">
                     <label><span class="q-required">*</span> מאיפה הגעת אלינו?</label>
-                    <div class="q-radio-group">
+                    <div class="q-radio-group q-inline-radios q-chips">
                         <label class="q-radio-option">
                             <input type="radio" name="howFound" value="יוטיוב" required>
                             יוטיוב
@@ -757,7 +748,7 @@
         <!-- Navigation Buttons -->
         <div class="q-buttons" id="navButtons">
             <button type="button" class="q-btn q-btn-back" id="btnBack" style="visibility:hidden;" onclick="prevStep()">→ חזרה</button>
-            <button type="button" class="q-btn q-btn-next" id="btnNext" onclick="nextStep()">המשך ←</button>
+            <button type="button" class="q-btn q-btn-submit" id="btnNext" onclick="nextStep()">שליחה וכניסה לפורטל</button>
         </div>
 
         <!-- Success Screen -->
@@ -807,8 +798,11 @@
 (function() {
     // 29.10.2026 (הלל): השאלון קוצר ל-2 שלבים. עיר, עיסוק, היכרות עם רם ושלוש השאלות
     // הפתוחות הוסרו. התשובות הישנות נשארות במסד; בשורות חדשות העמודות האלה ריקות.
-    const TOTAL_STEPS = 2;
-    const STEP_NAMES = ['פרטים אישיים', 'מה מביא אותך'];
+    // 10.12.2026 (הילל): מסך אחד עם מה שבאמת משמש אותנו. מין (לשון המיילים), מקור הגעה
+    // (המנבא הכי חזק להתמדה) ומניע (פילוח המיילים). תאריך הלידה הוסר: שימש רק לתצוגה באדמין.
+    // העמודה birth_date נשארת במסד, ובשורות חדשות היא ריקה.
+    const TOTAL_STEPS = 1;
+    const STEP_NAMES = ['מה מביא אותך'];
 
     let currentStep = 1;
 
@@ -931,7 +925,6 @@
         return {
             phone: data.phone || '',
             gender: data.gender || '',
-            birth_date: data.birthDate || '',
             how_found: data.howFound || '',
             why_nlp: data.whyNlp || '',
             source: 'portal_questionnaire'

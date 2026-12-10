@@ -503,6 +503,29 @@
     box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.04);
   }
   .lms-pl-video iframe{ width:100%; height:100%; border:0; display:block; }
+  /* Listening mode ("האזנה בלבד"): the same lesson as an audio file, for the car and the walk. */
+  .lms-pl-mode{ display:flex; gap:.3rem; width:max-content; max-width:100%; margin:0 0 .7rem; padding:.28rem; border-radius:99px; background:rgba(8,32,38,.55); border:1px solid rgba(255,255,255,.08); }
+  .lms-pl-mode[hidden]{ display:none !important; }
+  .lms-pl-mode__btn{ display:inline-flex; align-items:center; gap:.45rem; min-height:40px; padding:.45rem 1rem; border:0; border-radius:99px; background:transparent; color:var(--text-secondary,#9fb4b8); font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; }
+  .lms-pl-mode__btn[aria-pressed="true"]{ background:linear-gradient(135deg, var(--accent-gold-hover,#E9B949), var(--accent-gold,#D4AF37)); color:var(--text-on-gold,#1A1205); }
+  .lms-pl-mode__btn:focus-visible{ outline:2px solid var(--gold,#D4AF37); outline-offset:2px; }
+  .lms-pl-video.is-audio{ aspect-ratio:auto; min-height:230px; background:#00161b; }
+  .lms-aud{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.85rem; min-height:230px; padding:1.3rem 1.1rem 1.1rem; text-align:center; overflow:hidden; }
+  .lms-aud__bg{ position:absolute; inset:-30px; background-size:cover; background-position:center; filter:blur(26px) brightness(.35) saturate(1.1); z-index:0; }
+  .lms-aud > *:not(.lms-aud__bg){ position:relative; z-index:1; }
+  .lms-aud__tag{ display:inline-flex; align-items:center; gap:.45rem; font-size:.8rem; font-weight:600; color:var(--gold,#D4AF37); }
+  .lms-aud__title{ margin:0; max-width:34rem; font-size:1.05rem; font-weight:700; line-height:1.35; color:var(--frost-white,#E8F1F2); }
+  .lms-aud__ctl{ display:flex; align-items:center; justify-content:center; gap:1.1rem; direction:ltr; }
+  .lms-aud__skip{ display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:.1rem; width:52px; height:52px; border-radius:50%; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:var(--frost-white,#E8F1F2); font:inherit; font-size:.68rem; font-weight:600; cursor:pointer; }
+  .lms-aud__skip i{ font-size:.95rem; }
+  .lms-aud__play{ width:68px; height:68px; border-radius:50%; border:0; background:var(--gold,#D4AF37); color:#1A1205; font-size:1.5rem; cursor:pointer; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+  .lms-aud__play .fa-play{ padding-inline-start:4px; }
+  .lms-aud__skip:focus-visible, .lms-aud__play:focus-visible, .lms-aud__rate:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
+  .lms-aud__seek{ display:flex; align-items:center; gap:.6rem; width:100%; max-width:34rem; direction:ltr; font-size:.8rem; font-variant-numeric:tabular-nums; color:var(--text-secondary,#9fb4b8); }
+  .lms-aud__seek input{ flex:1; min-width:0; height:28px; accent-color:var(--gold,#D4AF37); cursor:pointer; }
+  .lms-aud__rate{ min-width:52px; min-height:36px; padding:.3rem .6rem; border-radius:99px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:var(--frost-white,#E8F1F2); font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; direction:ltr; }
+  .lms-aud__err{ margin:0; font-size:.9rem; color:var(--frost-white,#E8F1F2); }
+  .lms-aud__err button{ margin-inline-start:.4rem; background:none; border:0; padding:0; color:var(--gold,#D4AF37); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
   /* Facade: פוסטר + כפתור נגינה עד שלוחצים — חוסך את ~2.6 שניות טעינת נגן YouTube בכניסה לשיעור */
   .lms-pl-facade{ position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; cursor:pointer; background:#000; display:block; z-index:3; }
   .lms-pl-facade img{ width:100%; height:100%; object-fit:cover; opacity:.9; display:block; }
@@ -2236,6 +2259,10 @@
           </div>
         </div>
 
+        <div class="lms-pl-mode" id="plMode" role="group" aria-label="אופן הלמידה" hidden>
+          <button class="lms-pl-mode__btn" type="button" id="plModeVideo" aria-pressed="true"><i class="fa-solid fa-play"></i><span>וידאו</span></button>
+          <button class="lms-pl-mode__btn" type="button" id="plModeAudio" aria-pressed="false"><i class="fa-solid fa-headphones"></i><span>האזנה בלבד</span></button>
+        </div>
         <div class="lms-pl-video">
           <div class="lms-pl-video__loading" id="plLoading"><i class="fa-solid fa-circle-notch"></i> טוען שיעור…</div>
           <iframe id="plIframe" title="נגן וידאו — שיעור" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -3062,6 +3089,7 @@
 <script src="../js/study-day.js?v=1"></script>
 <script src="../js/session-guard.js"></script>
 <script src="../js/clips-catalog.js"></script>
+<script src="../js/lesson-audio.js"></script>
 <script>
 (function(){
   const params = new URLSearchParams(location.search);
@@ -4751,11 +4779,235 @@
     // Tear down any previous player so the fresh iframe isn't shadowed by a stale YT.Player wrapper.
     try { if (_ytPlayer && _ytPlayer.destroy) _ytPlayer.destroy(); } catch(_){}
     _ytPlayer = null;
+    // Listening mode: same lesson, same resume point, an audio file instead of the embed.
+    _teardownAudio();
+    const audioUrl = lessonAudioUrl(lesson);
+    refreshModeSwitch(!!audioUrl, !!audioUrl && wantsAudio());
+    if (audioUrl && wantsAudio()){ _loadLessonAudio(lesson, m, l, startSec, audioUrl); return; }
     // Direct embed load into a FRESH iframe — reliable in every state (see _fallbackIframe).
     _fallbackIframe(lesson, startSec);
     // Attach the watch-tracker that gates completion on real playback (80% watched / video ended).
     _armWatchTracker(m, l);
   }
+  // ===== Listening mode — "האזנה בלבד" (10.12.2026, Hillel) =====
+  // The lesson as an audio file (js/lesson-audio.js lists which lessons have one), played by
+  // a native <audio> element so it keeps going with the phone locked. YouTube's embed cannot
+  // do that, and covering its player is against YouTube's terms.
+  //
+  // The rest of the player only ever asks _ytPlayer for five things (current time, duration,
+  // state, pause, destroy), so audio mode hands it a small stand-in with those five and every
+  // existing path — resume position, watch time, completion, the end-of-lesson flow — keeps
+  // working unchanged. What audio does NOT reuse is the two setInterval clocks: a locked phone
+  // throttles timers while the audio plays on, so progress is read off the audio's own clock.
+  const PLAY_MODE_KEY = 'lesson_play_mode';   // 'audio' | 'video' — remembered across lessons
+  const AUDIO_RATE_KEY = 'lesson_audio_rate';
+  const AUDIO_RATES = [1, 1.25, 1.5, 2];
+  let _audioEl = null, _audioAutoplay = false;
+  function wantsAudio(){ try { return localStorage.getItem(PLAY_MODE_KEY) === 'audio'; } catch(_){ return false; } }
+  function lessonAudioUrl(lesson){
+    const la = window.LessonAudio;
+    // Workshop chapters are slices of one long video (lesson.start) — no per-chapter file.
+    if (!la || !la.files || !lesson || Number.isFinite(lesson.start) || !la.files[lesson.id]) return null;
+    let base = la.base || '';
+    // localhost only: try files from a local folder before they are uploaded.
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+      try { const o = new URLSearchParams(location.search).get('audioBase'); if (o) base = o; } catch(_){}
+    }
+    return base ? base + encodeURIComponent(lesson.id) + '.m4a' : null;
+  }
+  let _modeShownFor = null;
+  function refreshModeSwitch(available, audioOn){
+    const wrap = document.getElementById('plMode'); if (!wrap) return;
+    wrap.hidden = !available;
+    document.getElementById('plModeVideo').setAttribute('aria-pressed', audioOn ? 'false' : 'true');
+    document.getElementById('plModeAudio').setAttribute('aria-pressed', audioOn ? 'true' : 'false');
+    if (available && _modeShownFor !== _curLessonId){
+      _modeShownFor = _curLessonId;
+      try { if (window.PopupManager && PopupManager.track) PopupManager.track('listen_mode', 'shown'); } catch(_){}
+    }
+  }
+  function setPlayMode(mode){
+    if ((mode === 'audio') === wantsAudio()) return;
+    try { localStorage.setItem(PLAY_MODE_KEY, mode); } catch(_){}
+    const mod = modules[currentModuleIndex], lesson = mod && mod.lessons[currentLessonIndex];
+    if (!lesson) return;
+    if (mode === 'audio'){
+      try { if (window.PopupManager && PopupManager.track) PopupManager.track('listen_mode', 'clicked'); } catch(_){}
+      try { if (typeof gtag === 'function') gtag('event', 'listen_mode_on', { event_category: 'player' }); } catch(_){}
+    } else {
+      try { if (window.PopupManager && PopupManager.track) PopupManager.track('listen_mode', 'dismissed'); } catch(_){}
+    }
+    // The tap on "האזנה בלבד" is the learner asking to hear it: start playing. Opening a lesson
+    // never starts sound by itself, same as the video.
+    _audioAutoplay = (mode === 'audio');
+    // loadLessonVideo banks the current second first, so the other mode resumes from it.
+    loadLessonVideo(lesson, currentModuleIndex, currentLessonIndex);
+  }
+  (function(){
+    const v = document.getElementById('plModeVideo'), a = document.getElementById('plModeAudio');
+    if (v) v.addEventListener('click', () => setPlayMode('video'));
+    if (a) a.addEventListener('click', () => setPlayMode('audio'));
+  })();
+  function _teardownAudio(){
+    const a = _audioEl; _audioEl = null;
+    if (a){
+      try { a.pause(); a.removeAttribute('src'); a.load(); } catch(_){}
+      if (_ytPlayer && _ytPlayer._isAudio) _ytPlayer = null;
+      if ('mediaSession' in navigator){
+        try {
+          navigator.mediaSession.metadata = null;
+          ['play','pause','seekbackward','seekforward','seekto'].forEach(k => { try { navigator.mediaSession.setActionHandler(k, null); } catch(_){} });
+        } catch(_){}
+      }
+    }
+    const host = document.querySelector('.lms-pl-video');
+    if (host){
+      host.classList.remove('is-audio');
+      const ui = host.querySelector('.lms-aud'); if (ui) ui.remove();
+    }
+  }
+  function _loadLessonAudio(lesson, m, l, startSec, url){
+    const host = document.querySelector('.lms-pl-video');
+    if (!host){ _fallbackIframe(lesson, startSec); _armWatchTracker(m, l); return; }
+    const prevErr = host.querySelector('.lms-pl-err'); if (prevErr) prevErr.remove();
+    const prevHint = host.parentNode && host.parentNode.querySelector('.lms-pl-ythint'); if (prevHint) prevHint.remove();
+    const oldIfr = document.getElementById('plIframe'); if (oldIfr) oldIfr.remove();
+    clearTimeout(window._plLoadingGuard); _hideLoading();
+    host.classList.add('is-audio');
+
+    const ui = document.createElement('div');
+    ui.className = 'lms-aud';
+    ui.innerHTML =
+        '<div class="lms-aud__bg"></div>'
+      + '<div class="lms-aud__tag"><i class="fa-solid fa-headphones"></i><span>האזנה בלבד</span></div>'
+      + '<p class="lms-aud__title"></p>'
+      + '<div class="lms-aud__ctl">'
+      +   '<button type="button" class="lms-aud__skip" data-skip="-15" aria-label="15 שניות אחורה"><i class="fa-solid fa-rotate-left"></i><span>15</span></button>'
+      +   '<button type="button" class="lms-aud__play" aria-label="נגן"><i class="fa-solid fa-play"></i></button>'
+      +   '<button type="button" class="lms-aud__skip" data-skip="15" aria-label="15 שניות קדימה"><i class="fa-solid fa-rotate-right"></i><span>15</span></button>'
+      + '</div>'
+      + '<div class="lms-aud__seek"><span class="lms-aud__cur">0:00</span>'
+      +   '<input type="range" min="0" max="100" step="1" value="0" aria-label="מיקום בשיעור">'
+      +   '<span class="lms-aud__dur">' + escapeHtml(String(lesson.duration || '')) + '</span>'
+      +   '<button type="button" class="lms-aud__rate" aria-label="מהירות ניגון">1x</button></div>';
+    ui.querySelector('.lms-aud__bg').style.backgroundImage = 'url("https://i.ytimg.com/vi/' + encodeURIComponent(lesson.id) + '/hqdefault.jpg")';
+    ui.querySelector('.lms-aud__title').textContent = lesson.title || '';
+    host.appendChild(ui);
+
+    // In the DOM on purpose: session-guard's localMediaPlaying() looks for a playing <audio>.
+    const a = document.createElement('audio');
+    a.preload = 'metadata'; a.src = url;
+    ui.appendChild(a);
+    _audioEl = a;
+    _ytPlayer = {
+      _isAudio: true,
+      getCurrentTime: () => a.currentTime || 0,
+      getDuration: () => (Number.isFinite(a.duration) ? a.duration : 0),
+      getPlayerState: () => (a.paused || a.ended ? 2 : 1),
+      pauseVideo: () => { try { a.pause(); } catch(_){} },
+      destroy: _teardownAudio
+    };
+
+    const playBtn = ui.querySelector('.lms-aud__play'), seek = ui.querySelector('.lms-aud__seek input');
+    const curEl = ui.querySelector('.lms-aud__cur'), durEl = ui.querySelector('.lms-aud__dur'), rateBtn = ui.querySelector('.lms-aud__rate');
+    const dur = () => (Number.isFinite(a.duration) ? a.duration : 0);
+    let rate = 1;
+    try { const r = parseFloat(localStorage.getItem(AUDIO_RATE_KEY) || '1'); if (AUDIO_RATES.indexOf(r) !== -1) rate = r; } catch(_){}
+    const applyRate = () => { a.playbackRate = rate; rateBtn.textContent = rate + 'x'; };
+    applyRate();
+    rateBtn.addEventListener('click', () => {
+      rate = AUDIO_RATES[(AUDIO_RATES.indexOf(rate) + 1) % AUDIO_RATES.length];
+      try { localStorage.setItem(AUDIO_RATE_KEY, String(rate)); } catch(_){}
+      applyRate();
+    });
+    const paint = () => {
+      const playing = !a.paused && !a.ended;
+      playBtn.innerHTML = '<i class="fa-solid ' + (playing ? 'fa-pause' : 'fa-play') + '"></i>';
+      playBtn.setAttribute('aria-label', playing ? 'השהה' : 'נגן');
+    };
+    const seekTo = (t) => { const d = dur(); try { a.currentTime = Math.max(0, d ? Math.min(t, d - 0.25) : t); } catch(_){} };
+    playBtn.addEventListener('click', () => { if (a.paused || a.ended){ const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } else a.pause(); });
+    ui.querySelectorAll('.lms-aud__skip').forEach(b => b.addEventListener('click', () => seekTo(a.currentTime + Number(b.dataset.skip))));
+    let dragging = false;
+    seek.addEventListener('input', () => { dragging = true; curEl.textContent = fmtTime(Number(seek.value)); });
+    seek.addEventListener('change', () => { dragging = false; seekTo(Number(seek.value)); });
+
+    // Progress is measured on the audio's own clock. `last` is dropped on every seek, so a
+    // jump forward is never counted as listening; a long gap between two ticks (locked phone)
+    // is real playback and is counted in full.
+    let last = -1, listened = 0, lastSave = 0, done = false, wantStart = startSec > 0 ? startSec : 0;
+    a.addEventListener('loadedmetadata', () => {
+      const d = dur();
+      if (d){ seek.max = String(Math.floor(d)); durEl.textContent = fmtTime(d); }
+      if (wantStart && d && wantStart < d - 15){ try { a.currentTime = wantStart; } catch(_){} }
+      wantStart = 0;
+      a.playbackRate = rate;  // some browsers reset the rate when a source loads
+      if (_audioAutoplay){ _audioAutoplay = false; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    });
+    a.addEventListener('seeking', () => { last = -1; });
+    a.addEventListener('timeupdate', () => {
+      if (_audioEl !== a) return;
+      const t = a.currentTime, d = dur();
+      if (!dragging){ seek.value = String(Math.floor(t)); curEl.textContent = fmtTime(t); }
+      if (!a.paused && last >= 0 && t > last){
+        const delta = t - last;
+        listened += delta;
+        addWatch(delta);
+        try { if (window.SessionGuard) window.SessionGuard.ping(); } catch(_){}
+      }
+      last = t;
+      const now = Date.now();
+      if (t > 0 && now - lastSave > 5000){
+        lastSave = now;
+        if (d && t > d - 15) clearPos(lesson.id); else savePos(lesson.id, t);
+      }
+      // Same bar as the video: 80% of the lesson really played.
+      if (!done && d > 0 && listened >= Math.min(d * 0.8, d - 5)){ done = true; markLessonCompleted(m, l); }
+    });
+    a.addEventListener('play', paint);
+    a.addEventListener('pause', () => { paint(); if (_audioEl === a) flushPos(); });
+    a.addEventListener('ended', () => {
+      paint();
+      if (_audioEl !== a) return;
+      clearPos(lesson.id);
+      done = true;
+      Promise.resolve(markLessonCompleted(m, l)).then(runPendingEndFlow);
+    });
+    a.addEventListener('error', () => {
+      if (_audioEl !== a) return;
+      const ctl = ui.querySelector('.lms-aud__ctl'), sk = ui.querySelector('.lms-aud__seek');
+      if (ctl) ctl.remove(); if (sk) sk.remove();
+      const p = document.createElement('p'); p.className = 'lms-aud__err';
+      p.textContent = 'ההאזנה לא נטענה.';
+      const back = document.createElement('button'); back.type = 'button'; back.textContent = 'חזרה לווידאו';
+      back.addEventListener('click', () => setPlayMode('video'));
+      p.appendChild(back); ui.appendChild(p);
+    });
+
+    // Lock-screen and headset controls.
+    if ('mediaSession' in navigator){
+      try {
+        const mod = modules[m];
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: lesson.title || '', artist: 'רם אלוס', album: 'בית המטפלים' + (mod && mod.title ? ' · ' + mod.title : ''),
+          artwork: [{ src: 'https://i.ytimg.com/vi/' + lesson.id + '/hqdefault.jpg', sizes: '480x360', type: 'image/jpeg' }]
+        });
+        const set = (k, fn) => { try { navigator.mediaSession.setActionHandler(k, fn); } catch(_){} };
+        set('play', () => { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); });
+        set('pause', () => a.pause());
+        set('seekbackward', (e) => seekTo(a.currentTime - ((e && e.seekOffset) || 15)));
+        set('seekforward', (e) => seekTo(a.currentTime + ((e && e.seekOffset) || 15)));
+        set('seekto', (e) => { if (e && Number.isFinite(e.seekTime)) seekTo(e.seekTime); });
+      } catch(_){}
+    }
+  }
+  // Leaving the lesson screen by ANY route stops the audio (and banks the second first).
+  // Watching the body class, like the micro-lesson feed does, instead of patching each of
+  // the view-switch sites.
+  new MutationObserver(() => {
+    if (_audioEl && !document.body.classList.contains('view-player')){ flushPos(); _teardownAudio(); }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
   // ⚡ Facade: מציג פוסטר + כפתור נגינה, וטוען את נגן ה-YouTube הכבד רק כשלוחצים.
   //    כך הכניסה לשיעור מיידית, וה-2.6 שניות של YouTube קורות אחרי לחיצה (מרגיש טבעי).
   function showVideoFacade(lesson, m, l){

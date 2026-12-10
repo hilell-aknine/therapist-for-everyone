@@ -1271,6 +1271,17 @@ window.MS_OFFER = { hours: 72, until: '2026-12-13T00:00:00+02:00', untilText: '×
     }
   })();
 
+  // 10.12: the site-wide cookie banner sits at the bottom and covered the sticky bar on phones, so a tap on
+  // the bar hit the banner. While the banner is up, the bar sits just above it.
+  (function(){
+    const bar = document.getElementById('masterStickyBar');
+    if (!bar) return;
+    const sync = () => { const b = document.getElementById('cookie-consent-banner'); bar.style.bottom = b ? b.offsetHeight + 'px' : ''; };
+    new MutationObserver(sync).observe(document.body, { childList:true });
+    window.addEventListener('resize', sync);
+    sync();
+  })();
+
   // Reveal on scroll: sections and cards fade up once. Skipped without IntersectionObserver.
   if ('IntersectionObserver' in window){
     document.documentElement.classList.add('mv-js');

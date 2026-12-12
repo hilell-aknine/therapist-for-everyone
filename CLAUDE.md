@@ -244,6 +244,34 @@ Central orchestrator (`js/popup-manager.js`) manages all popups, modals, toasts,
 
 **Admin panel** (`js/admin/admin-popups.js`): CRUD for popup configs, toggle active/inactive, live preview mockup, per-popup stats (impressions, CTR, dismiss rate), scheduling with start/end dates.
 
+## Lesson-end card (`js/lesson-end-offer.js`, branch feat/lesson-end-offers, 2026-12-12)
+
+A small NON-modal card under the video after a FRESH completion of a practitioner lesson,
+to learn which end-of-lesson message works. Hillel's decisions (12.12.2026):
+- **Card types, 2:1.** Out of every 3 cards: master sales page (`/master?from=lesson_end_master_<stage>`)
+  and invite-a-friend (personal `?ref=` link, WhatsApp + copy) alternate; the third is a
+  "portal update" about a live feature (simulator scenario of THIS lesson, AI assistant tab,
+  practice game, study buddy for never-asked 3+ learners, 2-minute feed only while the catalog
+  has clips). Never-used features first. No WhatsApp-community or survey card (dropped).
+- **Order** = learner position (distinct completed practitioner lessons, iron rule 5) + a
+  per-learner offset → deterministic, and two consecutive cards are never the same type.
+  The choice is memoised per learner+lesson in `localStorage('leo_memo_v1')`.
+- **Holdout** ~10% (`fnv1a(uid+'|leo-holdout') % 100 < 10`): no card; a control row is logged
+  at the exact moment the card would have rendered.
+- **Paid buyers** (`paid_customer`, or any `my_products()` product) get nothing and are not in
+  either group. Unknown role (profile/`my_products` not loaded) = no card (fails closed).
+  Admins always see a card and are excluded from the report.
+- **Never stacks:** waits while the video plays or any modal/sheet is open (milestone, quiz,
+  study day, training_cta & co., iOS install sheet). If a Master popup showed at the same
+  completion, a Master card becomes an update card (`x=1`).
+- **Tracking:** existing `popup_events` via `PopupManager.track(id, type, {variant, lesson})`.
+  `lesson_end_offer` shown/clicked/dismissed, `lesson_end_offer_control` shown = holdout moment.
+  `variant` = `t=<type>;u=<feature>;s=<early|mid|late>;p=<pos>;h=<0|1>[;x=1]`,
+  `lesson_identifier` = video id. No migration.
+- **Report:** admin → פופאפים → "כרטיס סוף שיעור" (`js/admin/admin-lesson-offers.js`), paginated.
+- **Local QA:** `?dev=1&leo_uid=<uuid>&leo_type=master|referral|update&leo_sub=ai|game|sim|buddy|feed&leo_hold=0|1&leo_role=paid_customer`
+  on localhost only; logs go to `LessonEndOffer._.testLog` (add `leo_net=1` to exercise the real insert).
+
 ## Micro-lesson feed — "בשתי דקות" (`#feed`)
 
 A continuous feed of ≤2-minute clips cut from the FREE practitioner course, for learners

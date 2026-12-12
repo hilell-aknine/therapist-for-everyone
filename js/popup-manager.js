@@ -233,13 +233,16 @@
     }
 
     // --- Event logging (anonymous-friendly, async) ---
-    function logEvent(popupId, eventType) {
+    // extra (optional, from track()): { variant, lesson } override the config variant
+    // and the page's lesson context for surfaces that know better (lesson-end card).
+    function logEvent(popupId, eventType, extra) {
         try {
             const sb = window.supabaseClient || window._supabaseClient;
             if (!sb) return;
 
             const merged = getMergedConfig(popupId);
-            const variant = merged?.variantLabel || null;
+            const variant = (extra && extra.variant) ? String(extra.variant).slice(0, 200) : (merged?.variantLabel || null);
+            const lessonId = (extra && extra.lesson) ? String(extra.lesson).slice(0, 200) : currentLessonIdentifier;
 
             sb.auth.getUser().then(({ data }) => {
                 const payload = {
@@ -248,7 +251,7 @@
                     variant: variant,
                     // Lesson context so every event (shown/clicked/dismissed) is
                     // attributable to the lesson the user was on (audit-2026-06-01).
-                    lesson_identifier: currentLessonIdentifier
+                    lesson_identifier: lessonId
                 };
                 if (data?.user) {
                     payload.user_id = data.user.id;
@@ -611,10 +614,12 @@
         // and "how many of the eligible ever saw it" became unrecoverable. Anything we
         // deliberately put in front of a learner gets logged here from now on.
         // popup_id is free-form (no FK); event_type is CHECK-constrained by migration 044.
-        track(popupId, eventType) {
+        // opts (optional): { variant, lesson } — written to popup_events.variant /
+        // lesson_identifier instead of the config label / current lesson context.
+        track(popupId, eventType, opts) {
             const ALLOWED = ['shown', 'dismissed', 'clicked', 'timeout'];
             if (!popupId || ALLOWED.indexOf(eventType) === -1) return;
-            logEvent(popupId, eventType);
+            logEvent(popupId, eventType, opts || null);
         },
 
         // Force a reload of server configs (admin dashboard triggers after edit)

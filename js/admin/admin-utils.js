@@ -73,7 +73,7 @@ function switchView(view) {
     if (view === 'master-sales-stats') { if (typeof loadMasterSales === 'function') loadMasterSales(); }
     if (view === 'mentor-insights') { if (typeof loadInsights === 'function') loadInsights(); }
     if (view === 'referrals' || group.default === 'referrals') loadReferralAnalytics();
-    if (view === 'popups' || group.default === 'popups') loadPopupConfigs();
+    if (view === 'popups' || group.default === 'popups') { loadPopupConfigs(); if (typeof loadLessonOffersReport === 'function') loadLessonOffersReport(); }
     if (view === 'segments' || group.default === 'segments') loadSegments();
     if (view === 'automations' || group.default === 'automations') loadAutomations();
     if (view === 'retention' || group.default === 'retention') { if (typeof loadRetention === 'function') loadRetention(); }
